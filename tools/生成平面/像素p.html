@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Pixel Matrix - 像素工具</title>
+    
+    <!-- React & Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/tool-base.css">
+    
+    <style>
+        :root {
+            --bg-color: #050505; 
+            --accent-color: #ffffff;
+            --panel-bg: #111111;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            background-color: var(--bg-color);
+            font-family: "Microsoft YaHei", "微软雅黑", 'Space Mono', sans-serif;
+            color: var(--accent-color);
+            overflow: hidden;
+        }
+
+        /* 闅愯棌婊氬姩鏉′絾淇濈暀婊氬姩鍔熻兘 (宸︿晶闈㈡澘浣跨敤) */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #666; }
+
+        input[type="file"] { display: none; }
+
+        /* 榛樿婊戝潡鏍峰紡 (鏆楄壊鑳屾櫙鐢? */
+        input[type=range] {
+            -webkit-appearance: none; width: 100%; background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 16px; width: 16px;
+            border-radius: 0; background: #ffffff; cursor: pointer; margin-top: -6px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #333333;
+        }
+
+        /* 浜壊鑳屾櫙婊戝潡鏍峰紡 */
+        input[type=range].slider-light::-webkit-slider-thumb {
+            background: #000000;
+        }
+        input[type=range].slider-light::-webkit-slider-runnable-track {
+            background: #cccccc;
+        }
+
+        .btn-toggle { transition: all 0.2s; }
+        .btn-toggle.active { background-color: white; color: black; font-weight: bold; border-color: white; }
+        
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .recording { 
+            animation: pulse-red 1.5s infinite; 
+            background-color: #ef4444 !important; 
+            color: white !important; 
+            border-color: #ef4444 !important; 
+        }
+    </style><style>
+        /* MorphBox pixel-p override block */
+        :root { --accent-color: var(--tb-accent) !important; --panel-bg: var(--tb-surface) !important; --bg-color: var(--tb-canvas-bg) !important; }
+        body, html { background: var(--tb-bg) !important; color: var(--tb-text) !important; font-family: var(--tb-mono) !important; }
+        input[type=range]::-webkit-slider-thumb { background: var(--tb-accent) !important; border-radius: 0 !important; }
+        input[type=range]::-webkit-slider-runnable-track { background: var(--tb-border-strong) !important; }
+        input[type=range].slider-light::-webkit-slider-thumb { background: var(--tb-text) !important; }
+        input[type=range].slider-light::-webkit-slider-runnable-track { background: var(--tb-border-strong) !important; }
+        /* btn-toggle: 闈炴縺娲绘€佹湁鏄庣‘鏆楄壊鑳屾櫙锛屼笉浼氥€屽彉鏆椼€?*/
+        .btn-toggle {
+            background: var(--tb-surface-2) !important;
+            color: var(--tb-text-muted) !important;
+            border: 1px solid var(--tb-border) !important;
+            border-radius: 0 !important;
+        }
+        .btn-toggle:hover:not(.active) {
+            background: var(--tb-surface-hover) !important;
+            color: var(--tb-text) !important;
+            border-color: var(--tb-border-strong) !important;
+        }
+        .btn-toggle.active { background-color: var(--tb-accent) !important; color: var(--tb-primary-fg) !important; border-color: var(--tb-accent) !important; font-weight: 700 !important; }
+        /* re-color tailwind pinks/whites that drift from accent */
+        .text-pink-500, .text-pink-600 { color: var(--tb-accent) !important; }
+        .text-pink-100, .text-pink-200, .text-pink-300, .text-pink-400 { color: var(--tb-accent) !important; }
+        /* pixel-board 濮嬬粓浣跨敤妫嬬洏鏍艰儗鏅紙涓庣煩闃甸樀鍒椾竴鑷达級 */
+        .pixel-board {
+            background-color: var(--tb-canvas-bg) !important;
+            background-image:
+                linear-gradient(45deg, var(--tb-canvas-checker) 25%, transparent 25%),
+                linear-gradient(-45deg, var(--tb-canvas-checker) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, var(--tb-canvas-checker) 75%),
+                linear-gradient(-45deg, transparent 75%, var(--tb-canvas-checker) 75%) !important;
+            background-size: 18px 18px !important;
+            background-position: 0 0, 0 9px, 9px -9px, -9px 0 !important;
+        }
+        html.theme-light .pixel-board {
+            background-color: #ffffff !important;
+            background-image: none !important;
+            background-size: 18px 18px !important;
+            background-position: 0 0, 0 9px, 9px -9px, -9px 0 !important;
+        }
+        .unified-hidden { display: none !important; }
+        body[data-view="panel"] .pixel-panel { width: 100% !important; height: 100vh !important; border-right: 0 !important; }
+        body[data-view="panel"] .pixel-board { display: none !important; }
+        body[data-view="canvas"] .pixel-panel { display: none !important; }
+        body[data-view="canvas"] .pixel-board { width: 100% !important; height: 100vh !important; }
+        /* ---- Extended theme overrides ---- */
+        .pixel-panel { width: 300px !important; min-width: 300px !important; max-width: 300px !important; flex-shrink: 0 !important; background: var(--tb-surface) !important; border-right: 1px solid var(--tb-border) !important; }
+        .bg-white, .bg-gray-50, .bg-gray-100 { background: var(--tb-surface-2) !important; }
+        .bg-gray-800, .bg-gray-900, .bg-black { background: var(--tb-surface) !important; }
+        .border-gray-200, .border-gray-300, .border-gray-700 { border-color: var(--tb-border) !important; }
+        .text-gray-900, .text-gray-800 { color: var(--tb-text) !important; }
+        .text-gray-700, .text-gray-600, .text-gray-500 { color: var(--tb-text-muted) !important; }
+        .text-gray-400, .text-gray-300 { color: var(--tb-text-muted) !important; }
+        .text-white { color: var(--tb-text) !important; }
+        .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-full { border-radius: 0 !important; }
+        .shadow-sm, .shadow, .shadow-md, .shadow-lg { box-shadow: none !important; }
+        /* ---- Arbitrary Tailwind values ---- */
+        .border-\[\#333\], .border-\[\#444\], .border-\[\#555\] { border-color: var(--tb-border) !important; }
+        .bg-\[\#050505\], .bg-\[\#111111\], .bg-\[\#111\] { background: var(--tb-surface-2) !important; }
+        .bg-\[\#222\] { background: var(--tb-surface-hover) !important; }
+        .hover\:bg-\[\#222\]:hover { background: var(--tb-surface-hover) !important; }
+        .hover\:bg-white:hover { background: var(--tb-text) !important; color: var(--tb-primary-fg) !important; }
+        .hover\:text-black:hover { color: var(--tb-primary-fg) !important; }
+        .hover\:border-white:hover { border-color: var(--tb-accent) !important; }
+        /* ---- Panel header recolor ---- */
+        .pixel-panel h1 { color: var(--tb-text) !important; font-family: var(--tb-mono) !important; font-size: 13px !important; font-weight: 700 !important; letter-spacing: 0.1em !important; }
+        /* Panel head block 鈥?fixed top */
+        .pixel-panel > div:first-child {
+            padding: 22px 22px 20px !important;
+            border-bottom: 1px solid var(--tb-border) !important;
+        }
+        .pixel-panel > div:first-child h1 {
+            font-size: 20px !important;
+            font-weight: 800 !important;
+            letter-spacing: 0 !important;
+            margin-bottom: 4px !important;
+            color: var(--tb-text) !important;
+            font-family: var(--tb-sans) !important;
+        }
+        .pixel-panel > div:first-child .tb-eyebrow { color: var(--tb-accent) !important; font-family: var(--tb-mono) !important; font-size: 10px !important; letter-spacing: 0.14em !important; }
+        .pixel-panel > div:first-child .tb-desc { color: var(--tb-text-muted) !important; font-family: var(--tb-sans) !important; font-size: 12px !important; letter-spacing: 0 !important; }
+        /* ---- Scrollable body sections ---- */
+        .pixel-panel .overflow-y-auto > div > .flex.flex-col.gap-5.border-t,
+        .pixel-panel .overflow-y-auto > div > .flex.flex-col.gap-4 {
+            padding-top: 18px !important;
+            padding-bottom: 18px !important;
+            border-color: var(--tb-border) !important;
+        }
+        /* ---- Field labels 鈫?12px Inter white锛屼笌鍗婅皟缃戠偣涓€鑷?---- */
+        .pixel-panel label.text-xs {
+            font-family: var(--tb-sans) !important;
+            font-size: 12px !important;
+            letter-spacing: normal !important;
+            text-transform: none !important;
+            color: var(--tb-text) !important;
+            font-weight: 400 !important;
+        }
+        /* ---- 鏁板€兼樉绀猴紙span锛夆啋 accent 钃濊壊 mono锛屽彧閽堝 span 涓嶈浼?button ---- */
+        .pixel-panel span.text-sm.font-bold,
+        .pixel-panel span.font-bold { color: var(--tb-accent) !important; font-family: var(--tb-mono) !important; }
+        /* ---- 鎵€鏈夐潪 toggle 鎸夐挳 鈫?鐧借壊鏂囧瓧锛宮ono 瀛椾綋锛屾柟瑙?---- */
+        .pixel-panel button:not(.btn-toggle):not(.recording) {
+            color: var(--tb-text) !important;
+            border-radius: 0 !important;
+            font-family: var(--tb-mono) !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.08em !important;
+            text-transform: uppercase !important;
+            background: var(--tb-surface) !important;
+            border: 1px solid var(--tb-border-strong) !important;
+        }
+        .pixel-panel button:not(.btn-toggle):not(.recording):hover {
+            border-color: var(--tb-accent) !important;
+            color: var(--tb-accent) !important;
+        }
+        /* 娓叉煋鏂囧瓧 鈥斺€?鍞竴涓昏鍔ㄤ綔锛岀櫧搴曢粦瀛楋紙鍚屽崐璋?瀵煎嚭 PNG"锛?*/
+        .pixel-panel button.bg-\[\#222\] {
+            background: var(--tb-primary-bg) !important;
+            color: var(--tb-primary-fg) !important;
+            border-color: var(--tb-primary-bg) !important;
+        }
+        .pixel-panel button.bg-\[\#222\]:hover {
+            background: var(--tb-accent) !important;
+            border-color: var(--tb-accent) !important;
+            color: var(--tb-primary-fg) !important;
+        }
+        /* Upload zone */
+        .pixel-panel label.block { border-color: var(--tb-border-strong) !important; color: var(--tb-text-muted) !important; }
+        .pixel-panel label.block:hover { border-color: var(--tb-accent) !important; }
+        /* Inputs */
+        input[type="text"], input[type="number"], textarea { background: var(--tb-surface-2) !important; color: var(--tb-text) !important; border-color: var(--tb-border) !important; }
+        input[type="text"]:focus, input[type="number"]:focus, textarea:focus { border-color: var(--tb-accent) !important; outline: none !important; }
+        input[type="color"] { background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border) !important; border-radius: 0 !important; }
+        select { background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border) !important; color: var(--tb-text) !important; border-radius: 0 !important; }
+        select option { background: var(--tb-surface) !important; color: var(--tb-text) !important; }
+        input[type="checkbox"] { -webkit-appearance: none !important; appearance: none !important; width: 14px !important; height: 14px !important; background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border-strong) !important; cursor: pointer !important; position: relative !important; border-radius: 0 !important; }
+        input[type="checkbox"]:checked { background: var(--tb-accent) !important; border-color: var(--tb-accent) !important; }
+        input[type="checkbox"]:checked::after { content: "" !important; position: absolute !important; inset: 1px !important; background: var(--tb-primary-fg) !important; clip-path: polygon(20% 50%, 0 70%, 40% 100%, 100% 30%, 80% 10%, 40% 60%) !important; }
+        .border-b, .border-t { border-color: var(--tb-border) !important; }
+        /* Divider lines */
+        .flex-grow.h-px { background-color: var(--tb-border) !important; }
+        /* SliderField number input 鈥?no spinners */
+        .sf-num { -moz-appearance:textfield !important; -webkit-appearance:none !important; }
+        .sf-num::-webkit-outer-spin-button, .sf-num::-webkit-inner-spin-button { display:none !important; }
+
+        /* 鈹€鈹€鈹€ 鏃ラ棿妯″紡瑕嗙洊 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ */
+        html.theme-light body, html.theme-light html { background: #f5f4ef !important; color: #111 !important; }
+        html.theme-light .pixel-panel { background: #ffffff !important; border-right-color: rgba(0,0,0,0.10) !important; }
+        /* 浠绘剰鍊?Tailwind 鏆楄壊 鈫?浜壊 */
+        html.theme-light .border-\[\#333\], html.theme-light .border-\[\#444\], html.theme-light .border-\[\#555\] { border-color: rgba(0,0,0,0.12) !important; }
+        html.theme-light .bg-\[\#050505\], html.theme-light .bg-\[\#111\], html.theme-light .bg-\[\#111111\], html.theme-light .bg-\[\#222\] { background-color: #f0efe9 !important; }
+        html.theme-light .hover\:bg-\[\#222\]:hover { background-color: #e8e7e1 !important; }
+        html.theme-light .text-gray-400, html.theme-light .text-gray-300 { color: rgba(0,0,0,0.5) !important; }
+        html.theme-light .text-gray-500 { color: rgba(0,0,0,0.6) !important; }
+        html.theme-light .text-white { color: #111 !important; }
+        /* 涓婁紶妗嗐€佽緭鍏ユ銆佹寜閽?*/
+        html.theme-light input[type="text"], html.theme-light input[type="number"] { color: #111 !important; }
+        html.theme-light select { background: #f0efe9 !important; color: #111 !important; }
+        /* btn-toggle 鏃ラ棿 */
+        html.theme-light .btn-toggle { background: #f0efe9 !important; color: rgba(0,0,0,0.55) !important; border-color: rgba(0,0,0,0.12) !important; }
+        html.theme-light .btn-toggle.active { background: #111 !important; color: #fff !important; border-color: #111 !important; }
+        /* 鐢绘澘 */
+        html.theme-light .pixel-board { background-color: #ffffff !important; }
+        /* 涓婁紶鍖哄煙 */
+        html.theme-light label[style*="border:1px dashed"] { border-color: rgba(0,0,0,0.22) !important; background: #f5f4ef !important; }
+        html.theme-light label[style*="border:1px dashed"]:hover { border-color: var(--tb-accent) !important; background: #ececec !important; }
+        /* 鍒嗛殧绾?*/
+        html.theme-light .flex-grow.h-px { background-color: rgba(0,0,0,0.10) !important; }
+        /* 鏂囧瓧娓叉煋鎸夐挳 */
+        html.theme-light button.bg-\[\#222\] { background: #111 !important; color: #fff !important; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        // 鈹€鈹€ SliderField锛歭abel + 鍙紪杈戞暟瀛?甯︿笅鍒掔嚎,4浣嶅) + 婊戞潯 鈹€鈹€
+        function SliderField({ label, value, min, max, step, onChange, suffix }) {
+            suffix = suffix || '';
+            const handleNum = (e) => {
+                let v = parseFloat(e.target.value);
+                if (isNaN(v)) return;
+                v = Math.max(parseFloat(min), Math.min(parseFloat(max), v));
+                onChange(v);
+            };
+            return (
+                <div style={{display:'flex',flexDirection:'column',gap:'9px'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',
+                                 fontSize:'12px',letterSpacing:'0.05em',color:'rgba(156,163,175,0.9)'}}>
+                        <span>{label}</span>
+                        <input type="number" value={value} min={min} max={max} step={step}
+                            className="sf-num"
+                            onChange={handleNum}
+                            style={{
+                                width:'48px',
+                                fontFamily:"'Space Mono',monospace",fontSize:'11px',
+                                color:'var(--tb-accent)',background:'transparent',
+                                border:'none',
+                                borderBottom:'1px solid var(--tb-accent)',  // 濮嬬粓鏈夐鑹?                                textAlign:'right',outline:'none',cursor:'text',
+                                paddingBottom:'2px',
+                                marginBottom:'0'
+                            }}
+                            onWheel={e => e.preventDefault()} />
+                    </div>
+                    <input type="range" min={min} max={max} step={step} value={value}
+                        onChange={e => onChange(Number(e.target.value))}
+                        className="w-full outline-none" />
+                </div>
+            );
+        }
+
+        // --- 鏍稿績搴旂敤缁勪欢 ---
+        function App() {
+            // == 鐘舵€佺鐞?==
+            const [image, setImage] = useState(null);
+            const [textInput, setTextInput] = useState('');
+            
+            // 鍩虹璁剧疆
+            const [imageScale, setImageScale] = useState(100);
+            const [pixelSize, setPixelSize] = useState(12);
+            
+            // 特效与色彩映射
+            const [pixelEffect, setPixelEffect] = useState('base');
+            const [gapEnabled, setGapEnabled] = useState(false);
+            const [mosaicColor, setMosaicColor] = useState('#111111');
+            const [mosaicOpacity, setMosaicOpacity] = useState(100);
+            const [halftoneSpacing, setHalftoneSpacing] = useState(6);
+            const [halftoneMaxDotSize, setHalftoneMaxDotSize] = useState(8);
+            const [halftoneAngle, setHalftoneAngle] = useState(15);
+            const [halftoneInvert, setHalftoneInvert] = useState(false);
+            const [halftoneColorMode, setHalftoneColorMode] = useState('original');
+            const [halftoneSingleColor, setHalftoneSingleColor] = useState('#1556C8');
+            const [halftoneDotShape, setHalftoneDotShape] = useState('circle');
+            const [halftoneBackgroundColor, setHalftoneBackgroundColor] = useState('#F7F5EE');
+            const [halftoneContrast, setHalftoneContrast] = useState(1.2);
+            const [colorMode, setColorMode] = useState('original');
+            // Glitch sub-type and parameters
+            const [glitchType, setGlitchType] = useState('rgb');
+            const [glitchIntensity, setGlitchIntensity] = useState(25);   // 寮哄害锛氭瘡鏉℃挄瑁傜殑骞呭害
+            const [glitchTearCount, setGlitchTearCount] = useState(12);  // 鏁呴殰鏉℃暟鐩細12% 琛屾挄瑁傦紝杞诲井鍙
+            const [glitchRgbOffset, setGlitchRgbOffset] = useState(4);
+            const [glitchColorPreset, setGlitchColorPreset] = useState('blue');  // 鑹插僵棰勮
+            const [glitchCh1, setGlitchCh1] = useState('#ff0000');  // 閫氶亾1棰滆壊
+            const [glitchCh2, setGlitchCh2] = useState('#00ff00');  // 閫氶亾2棰滆壊
+            const [glitchCh3, setGlitchCh3] = useState('#0000ff');  // 閫氶亾3棰滆壊
+            const [glitchIsAnimating, setGlitchIsAnimating] = useState(false);
+            const [boardBgColor, setBoardBgColor] = useState('transparent');
+            const [glitchScanlineOpacity, setGlitchScanlineOpacity] = useState(40);
+            const [glitchScanlineSpacing, setGlitchScanlineSpacing] = useState(2);
+            const [glitchScanlineFullCanvas, setGlitchScanlineFullCanvas] = useState(false);
+            const [glitchNoiseAmount, setGlitchNoiseAmount] = useState(25);
+            const [glitchBlockCount, setGlitchBlockCount] = useState(0);
+            const [glitchVhsJitter, setGlitchVhsJitter] = useState(6);
+            const [solidColor, setSolidColor] = useState('#ff007f');
+            const [darkColor1, setDarkColor1] = useState('#0b0b2a');
+            const [darkColor2, setDarkColor2] = useState('#4a0080');
+            const [lightColor1, setLightColor1] = useState('#ff007f');
+            const [lightColor2, setLightColor2] = useState('#00f0ff');
+            
+            // 渐变控制点
+            const [gradStart, setGradStart] = useState({ x: 0.1, y: 0.1 });
+            const [gradEnd, setGradEnd] = useState({ x: 0.9, y: 0.9 });
+            const [isDragging, setIsDragging] = useState(false);
+            // 视频与动态设置
+            const [isAnimating, setIsAnimating] = useState(true);
+            const [bgMode, setBgMode] = useState('transparent');
+            const [isRecording, setIsRecording] = useState(false);
+            const [recordedSeconds, setRecordedSeconds] = useState(0);
+            const [copyStatus, setCopyStatus] = useState('');
+
+            // == Refs ==
+            const canvasRef = useRef(null);
+            const fileInputRef = useRef(null);
+            const requestRef = useRef(null);
+            const mediaRecorderRef = useRef(null);
+            const chunksRef = useRef([]);
+            const timerRef = useRef(null);
+            const boardRef = useRef(null);
+            const offscreenCanvasRef = useRef(null);
+
+            // 浣跨敤 ref 淇濆瓨鎵€鏈夐厤缃紝閬垮厤闂寘闄烽槺
+            const stateRef = useRef();
+            useEffect(() => {
+                stateRef.current = {
+                    image, imageScale, pixelSize, 
+                    pixelEffect, gapEnabled, mosaicColor, mosaicOpacity, colorMode, solidColor,
+                    glitchType, glitchIntensity, glitchTearCount, glitchRgbOffset, glitchColorPreset, glitchIsAnimating,
+                    glitchCh1, glitchCh2, glitchCh3,
+                    glitchScanlineOpacity, glitchScanlineSpacing, glitchScanlineFullCanvas, glitchNoiseAmount, glitchBlockCount, glitchVhsJitter,
+                    halftoneSpacing, halftoneMaxDotSize, halftoneAngle, halftoneInvert,
+                    halftoneColorMode, halftoneSingleColor, halftoneDotShape, halftoneBackgroundColor, halftoneContrast,
+                    darkColor1, darkColor2, lightColor1, lightColor2, 
+                    gradStart, gradEnd, isAnimating, bgMode
+                };
+            });
+
+            // == 宸ュ叿鍑芥暟 ==
+            const hexToRgb = (hex) => {
+                const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : { r: 0, g: 0, b: 0 };
+            };
+            const lerp = (a, b, t) => a + (b - a) * t;
+            const lerpColor = (c1, c2, t) => ({
+                r: Math.round(lerp(c1.r, c2.r, t)),
+                g: Math.round(lerp(c1.g, c2.g, t)),
+                b: Math.round(lerp(c1.b, c2.b, t))
+            });
+            const renderHalftone = (targetCtx, image, s) => {
+                const width = targetCtx.canvas.width;
+                const height = targetCtx.canvas.height;
+                const spacing = Math.max(2, s.halftoneSpacing);
+                const maxDotSize = Math.max(1, s.halftoneMaxDotSize);
+                const angle = s.halftoneAngle * Math.PI / 180;
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+                const cx = width / 2;
+                const cy = height / 2;
+                const sourceCanvas = document.createElement('canvas');
+                sourceCanvas.width = width;
+                sourceCanvas.height = height;
+                const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+                sourceCtx.drawImage(image, 0, 0, width, height);
+                const pixels = sourceCtx.getImageData(0, 0, width, height).data;
+                const single = hexToRgb(s.halftoneSingleColor);
+
+                targetCtx.clearRect(0, 0, width, height);  // 淇濇寔閫忔槑搴曪紝涓嶅～鍏呰儗鏅壊
+                targetCtx.save();
+                targetCtx.translate(cx, cy);
+                targetCtx.rotate(angle);
+
+                const diagonal = Math.ceil(Math.hypot(width, height));
+                const start = -diagonal / 2;
+                const end = diagonal / 2;
+                const skip = Math.max(0.15, spacing * 0.035);
+
+                for (let gy = start; gy <= end; gy += spacing) {
+                    for (let gx = start; gx <= end; gx += spacing) {
+                        const rotatedX = gx * cos - gy * sin + cx;
+                        const rotatedY = gx * sin + gy * cos + cy;
+                        if (rotatedX < 0 || rotatedX >= width || rotatedY < 0 || rotatedY >= height) continue;
+
+                        const index = (Math.floor(rotatedY) * width + Math.floor(rotatedX)) * 4;
+                        const r = pixels[index], g = pixels[index + 1], b = pixels[index + 2], a = pixels[index + 3] / 255;
+                        if (a <= 0.01) continue;
+
+                        const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+                        const value = s.halftoneInvert ? luminance / 255 : 1 - luminance / 255;
+                        const dotSize = Math.max(0, Math.min(1, value)) * maxDotSize * a;
+                        if (dotSize < skip) continue;
+                        // Use general colorMode for halftone dot color
+                        const htSolid = hexToRgb(s.solidColor || '#ffffff');
+                        const lum8 = Math.round(luminance);
+                        if (s.colorMode === 'grayscale') targetCtx.fillStyle = `rgba(0,0,0,${Math.max(0.3, a)})`;
+                        else if (s.colorMode === 'solid') targetCtx.fillStyle = `rgba(${htSolid.r},${htSolid.g},${htSolid.b},${Math.max(0.24, a)})`;
+                        else targetCtx.fillStyle = `rgba(${r},${g},${b},${Math.max(0.2, a)})`;
+
+                        targetCtx.beginPath();
+                        if (s.halftoneDotShape === 'square') targetCtx.rect(gx - dotSize / 2, gy - dotSize / 2, dotSize, dotSize);
+                        else targetCtx.arc(gx, gy, dotSize / 2, 0, Math.PI * 2);
+                        targetCtx.fill();
+                    }
+                }
+                targetCtx.restore();
+            };
+
+            // 智能去白边/透明边函数
+            const cropToVisible = (sourceCanvas, padding = 40) => {
+                const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+                const w = sourceCanvas.width;
+                const h = sourceCanvas.height;
+                const data = ctx.getImageData(0, 0, w, h).data;
+                
+                let minX = w, minY = h, maxX = 0, maxY = 0;
+                let hasVisible = false;
+
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        const alpha = data[(y * w + x) * 4 + 3];
+                        if (alpha > 10) {
+                            hasVisible = true;
+                            if (x < minX) minX = x;
+                            if (y < minY) minY = y;
+                            if (x > maxX) maxX = x;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+
+                if (!hasVisible) return sourceCanvas;
+
+                minX = Math.max(0, minX - padding);
+                minY = Math.max(0, minY - padding);
+                maxX = Math.min(w, maxX + padding);
+                maxY = Math.min(h, maxY + padding);
+
+                const cropped = document.createElement('canvas');
+                cropped.width = maxX - minX;
+                cropped.height = maxY - minY;
+                cropped.getContext('2d').drawImage(sourceCanvas, minX, minY, cropped.width, cropped.height, 0, 0, cropped.width, cropped.height);
+                return cropped;
+            };
+
+            // == 杈撳叆澶勭悊 ==
+            const handleImageUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new window.Image();
+                    img.onload = () => {
+                        const MAX_SIZE = 1920;
+                        let w = img.width, h = img.height;
+                        if (w > MAX_SIZE || h > MAX_SIZE) {
+                            const ratio = Math.min(MAX_SIZE / w, MAX_SIZE / h);
+                            w = Math.floor(w * ratio); h = Math.floor(h * ratio);
+                        }
+                        const c = document.createElement('canvas');
+                        c.width = w; c.height = h;
+                        c.getContext('2d').drawImage(img, 0, 0, w, h);
+                        
+                        const cropped = cropToVisible(c);
+                        setImage(cropped);
+                        setTextInput('');
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            };
+
+            const handleTextRender = () => {
+                const text = textInput.trim() || 'DREAMCORE';
+                const tCanvas = document.createElement('canvas');
+                tCanvas.width = 1280; tCanvas.height = 720;
+                const tCtx = tCanvas.getContext('2d');
+                
+                tCtx.clearRect(0, 0, tCanvas.width, tCanvas.height);
+                tCtx.shadowColor = '#ffffff';
+                tCtx.shadowBlur = 15;
+                tCtx.fillStyle = '#ffffff';
+                
+                let fontSize = 200;
+                tCtx.font = `bold ${fontSize}px "SimHei", "黑体", sans-serif`;
+                while(tCtx.measureText(text).width > tCanvas.width - 160 && fontSize > 40) {
+                    fontSize -= 10;
+                    tCtx.font = `bold ${fontSize}px "SimHei", "黑体", sans-serif`;
+                }
+                
+                tCtx.textAlign = 'center'; tCtx.textBaseline = 'middle';
+                tCtx.fillText(text, tCanvas.width / 2, tCanvas.height / 2);
+                
+                const cropped = cropToVisible(tCanvas);
+                setImage(cropped);
+            };
+
+            // == 娓愬彉鎺у埗鍣ㄦ嫋鎷介€昏緫 ==
+            const handlePointerDown = (e) => {
+                if (colorMode !== 'gradient' || !image) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width;
+                const y = (e.clientY - rect.top) / rect.height;
+                setGradStart({ x, y }); setGradEnd({ x, y });
+                setIsDragging(true);
+                e.currentTarget.setPointerCapture(e.pointerId);
+            };
+            const handlePointerMove = (e) => {
+                if (!isDragging) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width;
+                const y = (e.clientY - rect.top) / rect.height;
+                setGradEnd({ x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) });
+            };
+            const handlePointerUp = (e) => {
+                setIsDragging(false);
+                e.currentTarget.releasePointerCapture(e.pointerId);
+            };
+
+            const handleBoardWheel = (e) => {
+                if (!image) return;
+                e.preventDefault();
+                const step = e.deltaY < 0 ? 5 : -5;
+                setImageScale(current => Math.max(10, Math.min(300, current + step)));
+            };
+
+            // == 鏍稿績娓叉煋寰幆 ==
+            const renderLoop = useCallback(() => {
+                // finally 确保每帧都精确调用一次 rAF，无论是否 early return 或出错
+                try {
+                if (!stateRef.current || !stateRef.current.image || !canvasRef.current) {
+                    return;  // finally 浼氬鐞?rAF 璋冨害
+                }
+
+                const s = stateRef.current;
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d', { alpha: true });
+                const time = Date.now() / 1000;
+
+                const targetW = Math.floor(s.image.width * (s.imageScale / 100));
+                const targetH = Math.floor(s.image.height * (s.imageScale / 100));
+
+                if (canvas.width !== targetW || canvas.height !== targetH) {
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                }
+
+                const w = canvas.width;
+                const h = canvas.height;
+                const pSize = s.pixelSize;
+
+                // 1. 清空画布
+                ctx.clearRect(0, 0, w, h);
+                if (s.pixelEffect === 'halftone') {
+                    renderHalftone(ctx, s.image, s);
+                    return;  // rAF 鍦?try/catch 澶栫粺涓€璋冪敤
+                }
+
+                // 2. 绂诲睆闄嶉噰鏍蜂笌闀滃ご婕傜Щ
+                const sw = Math.floor(w / pSize);
+                const sh = Math.floor(h / pSize);
+                
+                if (sw > 0 && sh > 0) {
+                    const offCanvas = offscreenCanvasRef.current || (offscreenCanvasRef.current = document.createElement('canvas'));
+                    if (offCanvas.width !== sw) offCanvas.width = sw;
+                    if (offCanvas.height !== sh) offCanvas.height = sh;
+                    const oCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+                    oCtx.clearRect(0, 0, sw, sh);
+                    
+                    let offsetX = 0, offsetY = 0;
+                    if (s.isAnimating) {
+                        offsetX = Math.sin(time * 0.5) * 0.8;
+                        offsetY = Math.cos(time * 0.3) * 0.8;
+                    }
+                    oCtx.drawImage(s.image, offsetX, offsetY, sw, sh);
+                    
+                    const imgData = oCtx.getImageData(0, 0, sw, sh).data;
+                    const sC = hexToRgb(s.solidColor);
+                    const dC1 = hexToRgb(s.darkColor1), dC2 = hexToRgb(s.darkColor2);
+                    const lC1 = hexToRgb(s.lightColor1), lC2 = hexToRgb(s.lightColor2);
+                    const vx = s.gradEnd.x - s.gradStart.x, vy = s.gradEnd.y - s.gradStart.y;
+                    const lenSq = vx * vx + vy * vy;
+                    const ALPHA_CUTOFF = 12;
+                    
+                    const hash = (n) => { let h = Math.sin(n) * 43758.5453123; return h - Math.floor(h); };
+
+                    for (let y = 0; y < sh; y++) {
+                        let tear = 0;
+                        let rgbSplit = 0;
+                        
+                        // RGB glitch tear: deterministic in static mode, time-varying only in dynamic mode.
+                        if (s.pixelEffect === 'glitch' && (s.glitchType === 'rgb' || !s.glitchType)) {
+                            const tearStrength = Math.max(1, Math.min(100, s.glitchIntensity || 25));
+                            const tearCount = Math.max(1, Math.min(100, s.glitchTearCount || 12));
+                            const glitchAnim = s.glitchIsAnimating !== false;
+                            const timeSeed = glitchAnim ? Math.floor(time * 8) : 1;
+                            const tearMag = 0.30 * (tearStrength / 100);
+                            const n1 = hash(y * 0.11 + timeSeed * 1.7);
+                            const n2 = hash(y * 0.37 + timeSeed * 0.9);
+                            const n3 = hash(y * 2.13 + timeSeed * 3.1);
+                            const noise = n1 * 0.5 + n2 * 0.3 + n3 * 0.2;
+                            const density = Math.pow(tearCount / 100, 1.4);
+                            if (noise > (1 - density)) {
+                                const excess = (noise - (1 - density)) / density;
+                                const dir = hash(y * 5.73 + timeSeed * 2.3) > 0.5 ? 1 : -1;
+                                const rowVariation = hash(y * 13.7 + timeSeed * 0.4) * 0.8 + 0.2;
+                                tear = Math.floor(dir * sw * tearMag * excess * rowVariation * 2.5);
+                            }
+                            rgbSplit = Math.max(1, s.glitchRgbOffset || 4);
+                        }
+
+                        for (let x = 0; x < sw; x++) {
+                            // 鑹插僵鏄犲皠鏌ヨ鍑芥暟
+                            const getColor = (cx) => {
+                                if (cx < 0 || cx >= sw) return { r:0, g:0, b:0, a:0 };
+                                const idx = (y * sw + cx) * 4;
+                                const r = imgData[idx], g = imgData[idx+1], b = imgData[idx+2], a = imgData[idx+3];
+                                if (a <= ALPHA_CUTOFF) return { r:0, g:0, b:0, a:0 };
+                                
+                                const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                                let fR = r, fG = g, fB = b;
+                                
+                                if (s.colorMode === 'grayscale') {
+                                    fR = fG = fB = Math.round(lum * 255);
+                                } else if (s.colorMode === 'solid') {
+                                    fR = Math.round(sC.r * lum); fG = Math.round(sC.g * lum); fB = Math.round(sC.b * lum);
+                                } else if (s.colorMode === 'gradient') {
+                                    const px = cx / sw, py = y / sh;
+                                    const wx = px - s.gradStart.x, wy = py - s.gradStart.y;
+                                    let t = lenSq > 0 ? (wx * vx + wy * vy) / lenSq : 0;
+                                    t = Math.max(0, Math.min(1, t)); 
+                                    const cDark = lerpColor(dC1, dC2, t), cLight = lerpColor(lC1, lC2, t);
+                                    fR = Math.round(lerp(cDark.r, cLight.r, lum));
+                                    fG = Math.round(lerp(cDark.g, cLight.g, lum));
+                                    fB = Math.round(lerp(cDark.b, cLight.b, lum));
+                                }
+                                return { r: fR, g: fG, b: fB, a: a / 255 };
+                            };
+
+                            const drawX = x * pSize, drawY = y * pSize;
+
+                            if (s.pixelEffect === 'glitch' && (s.glitchType === 'rgb' || !s.glitchType)) {
+                                // RGB閫氶亾閿欎綅锛堝惈鑹插僵棰勮 + 鑷畾涔夐€氶亾鑹诧級
+                                let xR, xG, xB;
+                                const cp = s.glitchColorPreset || 'blue';
+                                if (cp === 'green') { xR = x - tear; xG = x - tear - rgbSplit; xB = x - tear + rgbSplit; }
+                                else if (cp === 'red') { xR = x - tear - rgbSplit; xG = x - tear; xB = x - tear; }
+                                else if (cp === 'yellow') { xR = x - tear - rgbSplit; xG = x - tear - rgbSplit; xB = x - tear + rgbSplit; }
+                                else { xR = x - tear - rgbSplit; xG = x - tear; xB = x - tear + rgbSplit; }
+                                const pC1 = getColor(xR), pC2 = getColor(xG), pC3 = getColor(xB);
+                                const maxA = Math.max(pC1.a, pC2.a, pC3.a);
+                                if (maxA <= 0) continue;
+                                // 鑷畾涔夐€氶亾鑹诧細姣忛€氶亾浜害 脳 鐢ㄦ埛棰滆壊锛孲creen 娣峰悎
+                                // 鍔犳潈閫氶亾閲嶆槧灏勶紙浜害淇濈暀锛屼笉鍘嬫殫鍘熷浘锛?                                // 瀵圭粡鍏?R/G/B 棰勮缁撴灉瀹屽叏绛変环浜庡師濮?rgba(pC1.r, pC2.g, pC3.b)
+                                const parseHexColor = (h) => { const v = parseInt((h||'#000').replace('#',''), 16); return [(v>>16)&255,(v>>8)&255,v&255]; };
+                                const [r1,g1,b1] = parseHexColor(s.glitchCh1 || '#ff0000');
+                                const [r2,g2,b2] = parseHexColor(s.glitchCh2 || '#00ff00');
+                                const [r3,g3,b3] = parseHexColor(s.glitchCh3 || '#0000ff');
+                                // 姣忎釜杈撳嚭閫氶亾 = 3涓噰鏍风偣瀵瑰簲鍒嗛噺鐨勫姞鏉冨钩鍧囷紙鏉冮噸 = 閫氶亾鑹茶鍒嗛噺鍊硷級
+                                const fR = Math.min(255, Math.round((pC1.r*r1 + pC2.r*r2 + pC3.r*r3) / Math.max(1, r1+r2+r3)));
+                                const fG = Math.min(255, Math.round((pC1.g*g1 + pC2.g*g2 + pC3.g*g3) / Math.max(1, g1+g2+g3)));
+                                const fB = Math.min(255, Math.round((pC1.b*b1 + pC2.b*b2 + pC3.b*b3) / Math.max(1, b1+b2+b3)));
+                                ctx.fillStyle = `rgba(${fR},${fG},${fB},${maxA})`;
+                                ctx.fillRect(drawX, drawY, pSize, pSize);
+                            } else {
+                                const cMap = getColor(x);
+                                if (cMap.a <= 0) continue;
+
+                                if (s.pixelEffect === 'base') {
+                                    if (s.gapEnabled) {
+                                        ctx.fillStyle = s.mosaicColor.length === 7 ? s.mosaicColor + Math.round((s.mosaicOpacity||100)/100*255).toString(16).padStart(2,'0') : s.mosaicColor;
+                                        ctx.fillRect(drawX, drawY, pSize, pSize);
+                                    }
+                                    ctx.fillStyle = `rgba(${cMap.r}, ${cMap.g}, ${cMap.b}, ${cMap.a})`;
+                                    const inset = s.gapEnabled ? 1 : 0;
+                                    ctx.fillRect(drawX + inset, drawY + inset, Math.max(1, pSize - inset * 2), Math.max(1, pSize - inset * 2));
+                                } else if (s.pixelEffect === 'glitch') {
+                                    // non-rgb glitch types: render pixels normally, post-processing applies the effect
+                                    ctx.fillStyle = `rgba(${cMap.r}, ${cMap.g}, ${cMap.b}, ${cMap.a})`;
+                                    ctx.fillRect(drawX, drawY, pSize, pSize);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 鈹€鈹€ Post-processing glitch effects 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+                if (s.pixelEffect === 'glitch' && sw > 0 && sh > 0) {
+                    const W = sw * pSize, H = sh * pSize;
+                    const igt = s.glitchType || 'rgb';
+                    // igi 瀹氫箟鍦?if/else 澶栵紝涓や釜鍒嗘敮閮借兘璁块棶 鈫?鍏抽敭淇
+                    const igi = Math.max(0.05, (s.glitchIntensity || 20) / 100);
+                    {
+
+                    // ── 故障块：所有故障类型通用，最后叠在最上层 ──
+                    const _bCount = Math.max(0, Math.floor(s.glitchBlockCount || 0));
+                    if (_bCount > 0) {
+                        const _isAnim = s.glitchIsAnimating !== false;
+                        const _bSeed  = _isAnim ? Math.floor(Date.now() / 120) : 7;
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'source-over';
+                        // 每个数目单位产生多个色块，让「数目」=疏密感
+                        const _total = _bCount * 3;
+                        for (let bi = 0; bi < _total; bi++) {
+                            const h1 = hash(bi * 7.13 + _bSeed * 0.031);
+                            const h2 = hash(bi * 3.71 + _bSeed * 0.017);
+                            const h3 = hash(bi * 5.37 + _bSeed * 0.019);
+                            const h4 = hash(bi * 2.57 + _bSeed * 0.013);
+                            const h5 = hash(bi * 4.31 + _bSeed * 0.023);
+                            const h6 = hash(bi * 9.17 + _bSeed * 0.041);
+                            // 宽：1~10 个像素格，高：1~5 个像素格
+                            const bw = (Math.floor(h4 * 10) + 1) * pSize;
+                            const bh = (Math.floor(h5 * 5)  + 1) * pSize;
+                            const bx = Math.floor(h2 * Math.max(1, W - bw));
+                            const by = Math.floor(h3 * Math.max(1, H - bh));
+                            // 黑白灰色调
+                            const gray = Math.floor(h6 * 256);
+                            // 透明度：0.18 ~ 0.55
+                            const alpha = 0.18 + h1 * 0.37;
+                            ctx.fillStyle = `rgba(${gray},${gray},${gray},${alpha})`;
+                            ctx.fillRect(bx, by, bw, bh);
+                        }
+                        ctx.restore();
+                    }
+
+                    if (igt === 'rgb') {
+                        // rgb 类型此处无额外处理（通道分离在逐像素阶段完成）
+                    } else if (igt === 'scanline') {
+                        const opacity = (s.glitchScanlineOpacity || 40) / 100;
+                        const sp = Math.max(1, s.glitchScanlineSpacing || 2);
+                        const lineH = Math.max(1, Math.round(pSize * 0.5));
+                        ctx.fillStyle = `rgba(0,0,0,${opacity})`;
+                        if (s.glitchScanlineFullCanvas) {
+                            // 映射到全图：整行铺满
+                            for (let sy = 0; sy < H; sy += sp * pSize) ctx.fillRect(0, sy, W, lineH);
+                        } else {
+                            // 仅覆盖图片像素（逐像素格检测，有像素才画线）
+                            const imgd = ctx.getImageData(0, 0, W, H);
+                            const d = imgd.data;
+                            for (let sy = 0; sy < H; sy += sp * pSize) {
+                                for (let nx = 0; nx < sw; nx++) {
+                                    // 检查该像素格的行是否有不透明像素
+                                    const sampleY = Math.min(H - 1, sy);
+                                    const sampleIdx = (sampleY * W + nx * pSize) * 4;
+                                    if (d[sampleIdx + 3] > 8) {
+                                        ctx.fillRect(nx * pSize, sy, pSize, lineH);
+                                    }
+                                }
+                            }
+                        }
+                    } else if (igt === 'noise') {
+                        const density = Math.min(0.85, (s.glitchNoiseAmount || 25) / 100);
+                        const noiseAnim = s.glitchIsAnimating !== false;
+                        const noiseSeed = noiseAnim ? Math.floor(Date.now() / 50) : 13;
+                        for (let ny = 0; ny < sh; ny++) {
+                            for (let nx = 0; nx < sw; nx++) {
+                                if (hash(nx * 3.17 + ny * 7.31 + noiseSeed * 0.03) < density) {
+                                    const g = Math.floor(hash(nx * 5.23 + ny * 9.41 + noiseSeed * 0.07) * 256);
+                                    const a = 0.4 + hash(nx * 2.11 + ny * 4.77 + noiseSeed * 0.05) * 0.6;
+                                    ctx.fillStyle = `rgba(${g},${g},${g},${a})`;
+                                    ctx.fillRect(nx * pSize, ny * pSize, pSize, pSize);
+                                }
+                            }
+                        }
+                    } else if (igt === 'flicker') {
+                        const flickerAnim = s.glitchIsAnimating !== false;
+                        const flickSeed = flickerAnim ? Math.floor(Date.now() / 80) : 17;
+                        const bCount = Math.round((s.glitchBlockCount || 8) * igi * 1.5);
+                        for (let bi = 0; bi < bCount; bi++) {
+                            const bx = Math.floor(hash(bi * 3.71 + flickSeed * 0.013) * sw);
+                            const by = Math.floor(hash(bi * 5.37 + flickSeed * 0.017) * sh);
+                            const bw = Math.floor(hash(bi * 2.13 + flickSeed * 0.011) * 16) + 1;
+                            const bh = Math.floor(hash(bi * 4.93 + flickSeed * 0.019) * 6) + 1;
+                            const r = Math.floor(hash(bi * 1.71 + flickSeed * 0.007) * 3);
+                            if (r === 0) {
+                                ctx.globalCompositeOperation = 'difference';
+                                ctx.fillStyle = `rgba(255,255,255,${igi * 0.8})`;
+                            } else if (r === 1) {
+                                ctx.globalCompositeOperation = 'source-over';
+                                ctx.fillStyle = `rgba(0,0,0,${igi * 0.9})`;
+                            } else {
+                                ctx.globalCompositeOperation = 'source-over';
+                                const cr = Math.floor(hash(bi * 7.11 + flickSeed * 0.021) * 256);
+                                const cg = Math.floor(hash(bi * 9.37 + flickSeed * 0.023) * 256);
+                                const cb2 = Math.floor(hash(bi * 11.3 + flickSeed * 0.027) * 256);
+                                ctx.fillStyle = `rgba(${cr},${cg},${cb2},${igi * 0.7})`;
+                            }
+                            ctx.fillRect(bx * pSize, by * pSize, bw * pSize, bh * pSize);
+                            ctx.globalCompositeOperation = 'source-over';
+                        }
+                    } else if (igt === 'vhs') {
+                        const jitter = Math.max(1, Math.round(s.glitchVhsJitter * igi));
+                        const bleed = Math.max(1, Math.round(s.glitchRgbOffset * igi));
+                        const vhsAnim = s.glitchIsAnimating !== false;
+                        const t = vhsAnim ? Date.now() / 1000 : 1.5; // static: fixed t=1.5
+                        const imgd = ctx.getImageData(0, 0, W, H);
+                        const d = imgd.data, nd = new Uint8ClampedArray(d.length);
+                        for (let py = 0; py < H; py++) {
+                            const rnd = vhsAnim ? (Math.random() - 0.5) * 0.6 : 0;
+                            const shift = Math.round((Math.sin(py * 0.12 + t * 4) + rnd) * jitter);
+                            for (let px = 0; px < W; px++) {
+                                const sx = Math.max(0, Math.min(W - 1, px + shift));
+                                const si = (py * W + sx) * 4, di = (py * W + px) * 4;
+                                nd[di] = d[si]; nd[di+1] = d[si+1]; nd[di+2] = d[si+2]; nd[di+3] = d[si+3];
+                            }
+                        }
+                        // Color bleed: R channel from left
+                        for (let py = 0; py < H; py++) {
+                            for (let px = bleed; px < W; px++) {
+                                const si = (py * W + px - bleed) * 4, di = (py * W + px) * 4;
+                                nd[di] = Math.min(255, nd[di] * 0.5 + nd[si] * 0.5);
+                            }
+                        }
+                        ctx.putImageData(new ImageData(nd, W, H), 0, 0);
+                        // VHS edge vignette is only for non-transparent output.
+                        if (s.bgMode !== 'transparent') {
+                            const edgeGrad = ctx.createLinearGradient(0, H * 0.7, 0, H);
+                            edgeGrad.addColorStop(0, 'rgba(0,0,0,0)');
+                            edgeGrad.addColorStop(1, `rgba(0,0,0,${igi * 0.4})`);
+                            ctx.fillStyle = edgeGrad;
+                            ctx.fillRect(0, 0, W, H);
+                        }
+                    }
+                    } // close else block for non-rgb types
+                }
+                // 鈹€鈹€ END post-processing 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+
+                } catch(err) {
+                    console.error('[PixelTool] render error:', err);
+                } finally {
+                    // finally 纭繚鏃犺 return / catch / 姝ｅ父缁撴潫閮藉彧璋冪敤涓€娆?rAF
+                    requestRef.current = requestAnimationFrame(renderLoop);
+                }
+            }, []);
+
+            useEffect(() => {
+                requestRef.current = requestAnimationFrame(renderLoop);
+                return () => cancelAnimationFrame(requestRef.current);
+            }, [renderLoop]);
+
+            useEffect(() => {
+                const el = boardRef.current;
+                if (!el) return;
+                if (boardBgColor !== 'transparent') {
+                    el.style.setProperty('background-color', boardBgColor, 'important');
+                    el.style.setProperty('background-image', 'none', 'important');
+                } else {
+                    el.style.removeProperty('background-color');
+                    el.style.removeProperty('background-image');
+                }
+            }, [boardBgColor]);
+
+            // == 绾噣瑁佸壀鍥惧鍑哄姛鑳?==
+            const generateCleanCanvas = () => {
+                if (!stateRef.current.image) return null;
+                const s = stateRef.current;
+                
+                const targetW = Math.floor(s.image.width * (s.imageScale / 100));
+                const targetH = Math.floor(s.image.height * (s.imageScale / 100));
+                const pSize = s.pixelSize;
+
+                const cleanCanvas = document.createElement('canvas');
+                cleanCanvas.width = targetW;
+                cleanCanvas.height = targetH;
+                const ctx = cleanCanvas.getContext('2d', { alpha: true });
+                if (s.pixelEffect === 'halftone') {
+                    renderHalftone(ctx, s.image, s);
+                    return cleanCanvas;
+                }
+
+                const sw = Math.floor(targetW / pSize);
+                const sh = Math.floor(targetH / pSize);
+                if (sw <= 0 || sh <= 0) return null;
+
+                const offCanvas = document.createElement('canvas');
+                offCanvas.width = sw; offCanvas.height = sh;
+                const oCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+                oCtx.drawImage(s.image, 0, 0, sw, sh);
+
+                const imgData = oCtx.getImageData(0, 0, sw, sh).data;
+                const sC = hexToRgb(s.solidColor);
+                const dC1 = hexToRgb(s.darkColor1), dC2 = hexToRgb(s.darkColor2);
+                const lC1 = hexToRgb(s.lightColor1), lC2 = hexToRgb(s.lightColor2);
+                const vx = s.gradEnd.x - s.gradStart.x, vy = s.gradEnd.y - s.gradStart.y;
+                const lenSq = vx * vx + vy * vy;
+                const ALPHA_CUTOFF = 12;
+                const hash = (n) => { let h = Math.sin(n) * 43758.5453123; return h - Math.floor(h); };
+
+                let minX = targetW, minY = targetH, maxX = 0, maxY = 0;
+
+                for (let y = 0; y < sh; y++) {
+                    let tear = 0, rgbSplit = 0;
+                    if (s.pixelEffect === 'glitch') {
+                        const tearStrength = Math.max(1, Math.min(100, s.glitchIntensity || 25));
+                        const tearCount = Math.max(1, Math.min(100, s.glitchTearCount || 12));
+                        const tearMag = 0.30 * (tearStrength / 100);
+                        const n1 = hash(y * 0.11 + 1.7);
+                        const n2 = hash(y * 0.37 + 0.9);
+                        const n3 = hash(y * 2.13 + 3.1);
+                        const noise = n1 * 0.5 + n2 * 0.3 + n3 * 0.2;
+                        const density = Math.pow(tearCount / 100, 1.4);
+                        if (noise > (1 - density)) {
+                            const excess = (noise - (1 - density)) / density;
+                            const dir = hash(y * 5.73 + 2.3) > 0.5 ? 1 : -1;
+                            const rowVariation = hash(y * 13.7 + 0.4) * 0.8 + 0.2;
+                            tear = Math.floor(dir * sw * tearMag * excess * rowVariation * 2.5);
+                        }
+                        rgbSplit = Math.max(1, s.glitchRgbOffset || 4);
+                    }
+
+                    for (let x = 0; x < sw; x++) {
+                        const getColor = (cx) => {
+                            if (cx < 0 || cx >= sw) return { r:0, g:0, b:0, a:0 };
+                            const idx = (y * sw + cx) * 4;
+                            const r = imgData[idx], g = imgData[idx+1], b = imgData[idx+2], a = imgData[idx+3];
+                            if (a <= ALPHA_CUTOFF) return { r:0, g:0, b:0, a:0 };
+                            
+                            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                            let fR = r, fG = g, fB = b;
+                            
+                            if (s.colorMode === 'grayscale') { fR = fG = fB = Math.round(lum * 255); } 
+                            else if (s.colorMode === 'solid') { fR = Math.round(sC.r * lum); fG = Math.round(sC.g * lum); fB = Math.round(sC.b * lum); } 
+                            else if (s.colorMode === 'gradient') {
+                                const px = cx / sw, py = y / sh;
+                                const wx = px - s.gradStart.x, wy = py - s.gradStart.y;
+                                let t = lenSq > 0 ? (wx * vx + wy * vy) / lenSq : 0;
+                                t = Math.max(0, Math.min(1, t)); 
+                                const cDark = lerpColor(dC1, dC2, t), cLight = lerpColor(lC1, lC2, t);
+                                fR = Math.round(lerp(cDark.r, cLight.r, lum)); fG = Math.round(lerp(cDark.g, cLight.g, lum)); fB = Math.round(lerp(cDark.b, cLight.b, lum));
+                            }
+                            return { r: fR, g: fG, b: fB, a: a / 255 };
+                        };
+
+                        const drawX = x * pSize, drawY = y * pSize;
+
+                        if (s.pixelEffect === 'glitch') {
+                            const xr = x - tear - rgbSplit;
+                            const xg = x - tear;
+                            const xb = x - tear + rgbSplit;
+                            const pR = getColor(xr), pG = getColor(xg), pB = getColor(xb);
+                            const maxA = Math.max(pR.a, pG.a, pB.a);
+                            if (maxA <= 0) continue;
+
+                            ctx.fillStyle = `rgba(${pR.r}, ${pG.g}, ${pB.b}, ${maxA})`;
+                            ctx.fillRect(drawX, drawY, pSize, pSize);
+                            
+                            if (drawX < minX) minX = drawX; if (drawY < minY) minY = drawY;
+                            if (drawX + pSize > maxX) maxX = drawX + pSize; if (drawY + pSize > maxY) maxY = drawY + pSize;
+                        } else {
+                            const cMap = getColor(x);
+                            if (cMap.a <= 0) continue;
+
+                            if (drawX < minX) minX = drawX; if (drawY < minY) minY = drawY;
+                            if (drawX + pSize > maxX) maxX = drawX + pSize; if (drawY + pSize > maxY) maxY = drawY + pSize;
+
+                            if (s.pixelEffect === 'base') {
+                                if (s.gapEnabled) {
+                                    ctx.fillStyle = s.mosaicColor.length === 7 ? s.mosaicColor + Math.round((s.mosaicOpacity||100)/100*255).toString(16).padStart(2,'0') : s.mosaicColor;
+                                    ctx.fillRect(drawX, drawY, pSize, pSize);
+                                }
+                                ctx.fillStyle = `rgba(${cMap.r}, ${cMap.g}, ${cMap.b}, ${cMap.a})`;
+                                const inset = s.gapEnabled ? 1 : 0;
+                                ctx.fillRect(drawX + inset, drawY + inset, Math.max(1, pSize - inset * 2), Math.max(1, pSize - inset * 2));
+                            }
+                        }
+                    }
+                }
+
+                if (maxX >= minX && maxY >= minY) {
+                    const padding = pSize;
+                    minX = Math.max(0, minX - padding); minY = Math.max(0, minY - padding);
+                    maxX = Math.min(targetW, maxX + padding); maxY = Math.min(targetH, maxY + padding);
+
+                    const croppedCanvas = document.createElement('canvas');
+                    croppedCanvas.width = maxX - minX; croppedCanvas.height = maxY - minY;
+                    croppedCanvas.getContext('2d').drawImage(cleanCanvas, minX, minY, croppedCanvas.width, croppedCanvas.height, 0, 0, croppedCanvas.width, croppedCanvas.height);
+                    return croppedCanvas;
+                }
+                return cleanCanvas;
+            };
+
+            const downloadImage = () => {
+                // 直接用预览 canvas
+                const liveCanvas = canvasRef.current;
+                if (!liveCanvas || liveCanvas.width === 0 || liveCanvas.height === 0) return;
+                liveCanvas.toBlob(blob => {
+                    if (!blob) return;
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.download = `pixel-art-${Date.now()}.png`;
+                    link.href = url;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                }, 'image/png');
+            };
+
+            const downloadSvg = () => {
+                // 用预览 canvas 生成 SVG
+                const liveCanvas = canvasRef.current;
+                if (!liveCanvas || liveCanvas.width === 0) return;
+                liveCanvas.toBlob(blob => {
+                    if (!blob) return;
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        const png = ev.target.result;
+                        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${liveCanvas.width}" height="${liveCanvas.height}" viewBox="0 0 ${liveCanvas.width} ${liveCanvas.height}"><image width="${liveCanvas.width}" height="${liveCanvas.height}" href="${png}"/></svg>`;
+                        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+                        const link = document.createElement('a');
+                        link.download = `pixel-art-${Date.now()}.svg`;
+                        link.href = url;
+                        link.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 60000);
+                    };
+                    reader.readAsDataURL(blob);
+                }, 'image/png');
+            };
+
+            window.exportPng = downloadImage;
+            window.exportSvg = downloadSvg;
+
+            const handleCopyCode = (type) => {
+                if (!stateRef.current.image) return;
+                const s = stateRef.current;
+                let code = '';
+                
+                if (type === 'static') {
+                    const staticCanvas = generateCleanCanvas();
+                    if (!staticCanvas) return;
+                    const dataURL = staticCanvas.toDataURL('image/png');
+                    code = `<img src="${dataURL}" style="image-rendering: pixelated; max-width: 100%; width: ${staticCanvas.width}px; height: auto;" alt="Static Pixel Art" />`;
+                } else if (type === 'dynamic') {
+                    const targetW = Math.floor(s.image.width * (s.imageScale / 100));
+                    const targetH = Math.floor(s.image.height * (s.imageScale / 100));
+                    const imgBase64 = s.image.toDataURL('image/png');
+                    const canvasId = `pixel-matrix-canvas-${Date.now()}`;
+                    
+                    code = `<!-- Dynamic Pixel Matrix Snippet -->
+<canvas id="${canvasId}" width="${targetW}" height="${targetH}" style="max-width: 100%; object-fit: contain;"></canvas>
+<script>
+(function() {
+    const canvas = document.getElementById('${canvasId}');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const s = ${JSON.stringify({
+        pixelSize: s.pixelSize, colorMode: s.colorMode, solidColor: s.solidColor,
+        darkColor1: s.darkColor1, darkColor2: s.darkColor2, lightColor1: s.lightColor1, lightColor2: s.lightColor2,
+        gradStart: s.gradStart, gradEnd: s.gradEnd, pixelEffect: s.pixelEffect, gapEnabled: s.gapEnabled, mosaicColor: s.mosaicColor,
+        halftoneSpacing: s.halftoneSpacing, halftoneMaxDotSize: s.halftoneMaxDotSize, halftoneAngle: s.halftoneAngle,
+        halftoneInvert: s.halftoneInvert, halftoneColorMode: s.halftoneColorMode, halftoneSingleColor: s.halftoneSingleColor,
+        halftoneDotShape: s.halftoneDotShape, halftoneBackgroundColor: s.halftoneBackgroundColor, halftoneContrast: s.halftoneContrast,
+        glitchIntensity: s.glitchIntensity, glitchTearCount: s.glitchTearCount,
+        glitchRgbOffset: s.glitchRgbOffset, glitchBlockCount: s.glitchBlockCount
+    })};
+    
+    const img = new Image();
+    img.onload = () => {
+        const sw = Math.floor(canvas.width / s.pixelSize);
+        const sh = Math.floor(canvas.height / s.pixelSize);
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = sw; offCanvas.height = sh;
+        const oCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+        
+        const hexToRgb = (hex) => {
+            const result = /^#?([a-f\\d]{2})([a-f\\d]{2})([a-f\\d]{2})$/i.exec(hex);
+            return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : { r: 0, g: 0, b: 0 };
+        };
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const lerpColor = (c1, c2, t) => ({ r: Math.round(lerp(c1.r, c2.r, t)), g: Math.round(lerp(c1.g, c2.g, t)), b: Math.round(lerp(c1.b, c2.b, t)) });
+        const hash = (n) => { let h = Math.sin(n) * 43758.5453123; return h - Math.floor(h); };
+        const renderHalftone = () => {
+            const width = canvas.width, height = canvas.height;
+            const spacing = Math.max(2, s.halftoneSpacing);
+            const maxDotSize = Math.max(1, s.halftoneMaxDotSize);
+            const angle = s.halftoneAngle * Math.PI / 180;
+            const cos = Math.cos(angle), sin = Math.sin(angle);
+            const cx = width / 2, cy = height / 2;
+            const sourceCanvas = document.createElement('canvas');
+            sourceCanvas.width = width; sourceCanvas.height = height;
+            const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+            sourceCtx.drawImage(img, 0, 0, width, height);
+            const pixels = sourceCtx.getImageData(0, 0, width, height).data;
+            const singleColor = hexToRgb(s.halftoneSingleColor);
+
+            ctx.clearRect(0, 0, width, height);  // 淇濇寔閫忔槑搴?            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle);
+
+            const diagonal = Math.ceil(Math.hypot(width, height));
+            const start = -diagonal / 2, end = diagonal / 2;
+            const skip = Math.max(0.15, spacing * 0.035);
+            for (let gy = start; gy <= end; gy += spacing) {
+                for (let gx = start; gx <= end; gx += spacing) {
+                    const rotatedX = gx * cos - gy * sin + cx;
+                    const rotatedY = gx * sin + gy * cos + cy;
+                    if (rotatedX < 0 || rotatedX >= width || rotatedY < 0 || rotatedY >= height) continue;
+                    const index = (Math.floor(rotatedY) * width + Math.floor(rotatedX)) * 4;
+                    const r = pixels[index], g = pixels[index + 1], b = pixels[index + 2], a = pixels[index + 3] / 255;
+                    if (a <= 0.01) continue;
+                    const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+                    const value = s.halftoneInvert ? luminance / 255 : 1 - luminance / 255;
+                    const dotSize = Math.max(0, Math.min(1, value)) * maxDotSize * a;
+                    if (dotSize < skip) continue;
+                    const htSol = hexToRgb(s.solidColor || '#ffffff');
+                    if (s.colorMode === 'grayscale') ctx.fillStyle = \`rgba(0,0,0,\${Math.max(0.3,a)})\`;
+                    else if (s.colorMode === 'solid') ctx.fillStyle = \`rgba(\${htSol.r},\${htSol.g},\${htSol.b},\${Math.max(0.24,a)})\`;
+                    else ctx.fillStyle = \`rgba(\${r},\${g},\${b},\${Math.max(0.2,a)})\`;
+                    ctx.beginPath();
+                    if (s.halftoneDotShape === 'square') ctx.rect(gx - dotSize / 2, gy - dotSize / 2, dotSize, dotSize);
+                    else ctx.arc(gx, gy, dotSize / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+        };
+
+        function render() {
+            const time = Date.now() / 1000;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (s.pixelEffect === 'halftone') {
+                renderHalftone();
+                requestAnimationFrame(render);
+                return;
+            }
+            
+            oCtx.clearRect(0, 0, sw, sh);
+            oCtx.drawImage(img, 0, 0, sw, sh);
+            
+            const imgData = oCtx.getImageData(0, 0, sw, sh).data;
+            const sC = hexToRgb(s.solidColor);
+            const dC1 = hexToRgb(s.darkColor1), dC2 = hexToRgb(s.darkColor2);
+            const lC1 = hexToRgb(s.lightColor1), lC2 = hexToRgb(s.lightColor2);
+            const vx = s.gradEnd.x - s.gradStart.x, vy = s.gradEnd.y - s.gradStart.y;
+            const lenSq = vx * vx + vy * vy;
+            
+            for (let y = 0; y < sh; y++) {
+                let tear = 0, rgbSplit = 0;
+                if (s.pixelEffect === 'glitch') {
+                    const timeSeed = Math.floor(time * 8);
+                    const tearStrength = Math.max(1, Math.min(100, s.glitchIntensity || 25));
+                    const tearCount = Math.max(1, Math.min(100, s.glitchTearCount || 12));
+                    const tearMag = 0.30 * (tearStrength / 100);
+                    const n1 = hash(y * 0.11 + timeSeed * 1.7);
+                    const n2 = hash(y * 0.37 + timeSeed * 0.9);
+                    const n3 = hash(y * 2.13 + timeSeed * 3.1);
+                    const noise = n1 * 0.5 + n2 * 0.3 + n3 * 0.2;
+                    const density = Math.pow(tearCount / 100, 1.4);
+                    if (noise > (1 - density)) {
+                        const excess = (noise - (1 - density)) / density;
+                        const dir = hash(y * 5.73 + timeSeed * 2.3) > 0.5 ? 1 : -1;
+                        const rowVariation = hash(y * 13.7 + timeSeed * 0.4) * 0.8 + 0.2;
+                        tear = Math.floor(dir * sw * tearMag * excess * rowVariation * 2.5);
+                    }
+                    rgbSplit = Math.max(1, s.glitchRgbOffset || 4);
+                }
+
+                for (let x = 0; x < sw; x++) {
+                    const getColor = (cx) => {
+                        if (cx < 0 || cx >= sw) return { r:0, g:0, b:0, a:0 };
+                        const idx = (y * sw + cx) * 4;
+                        const r = imgData[idx], g = imgData[idx+1], b = imgData[idx+2], a = imgData[idx+3];
+                        if (a <= 12) return { r:0, g:0, b:0, a:0 };
+                        
+                        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                        let fR = r, fG = g, fB = b;
+                        
+                        if (s.colorMode === 'grayscale') { fR = fG = fB = Math.round(lum * 255); } 
+                        else if (s.colorMode === 'solid') { fR = Math.round(sC.r * lum); fG = Math.round(sC.g * lum); fB = Math.round(sC.b * lum); } 
+                        else if (s.colorMode === 'gradient') {
+                            const px = cx / sw, py = y / sh;
+                            const wx = px - s.gradStart.x, wy = py - s.gradStart.y;
+                            let t = lenSq > 0 ? (wx * vx + wy * vy) / lenSq : 0;
+                            t = Math.max(0, Math.min(1, t)); 
+                            const cDark = lerpColor(dC1, dC2, t), cLight = lerpColor(lC1, lC2, t);
+                            fR = Math.round(lerp(cDark.r, cLight.r, lum)); fG = Math.round(lerp(cDark.g, cLight.g, lum)); fB = Math.round(lerp(cDark.b, cLight.b, lum));
+                        }
+                        return { r: fR, g: fG, b: fB, a: a / 255 };
+                    };
+
+                    const drawX = x * s.pixelSize, drawY = y * s.pixelSize;
+
+                    if (s.pixelEffect === 'glitch') {
+                        const xr = x - tear - rgbSplit;
+                        const xg = x - tear;
+                        const xb = x - tear + rgbSplit;
+                        const pR = getColor(xr), pG = getColor(xg), pB = getColor(xb);
+                        const maxA = Math.max(pR.a, pG.a, pB.a);
+                        if (maxA <= 0) continue;
+
+                        ctx.fillStyle = \`rgba(\${pR.r}, \${pG.g}, \${pB.b}, \${maxA})\`;
+                        ctx.fillRect(drawX, drawY, s.pixelSize, s.pixelSize);
+                    } else {
+                        const cMap = getColor(x);
+                        if (cMap.a <= 0) continue;
+
+                        if (s.pixelEffect === 'base') {
+                            if (s.gapEnabled) {
+                                ctx.fillStyle = s.mosaicColor.length === 7 ? s.mosaicColor + Math.round((s.mosaicOpacity||100)/100*255).toString(16).padStart(2,'0') : s.mosaicColor;
+                                ctx.fillRect(drawX, drawY, s.pixelSize, s.pixelSize);
+                            }
+                            ctx.fillStyle = \`rgba(\${cMap.r}, \${cMap.g}, \${cMap.b}, \${cMap.a})\`;
+                            const inset = s.gapEnabled ? 1 : 0;
+                            ctx.fillRect(drawX + inset, drawY + inset, Math.max(1, s.pixelSize - inset * 2), Math.max(1, s.pixelSize - inset * 2));
+                        }
+                    }
+                }
+            }
+            requestAnimationFrame(render);
+        }
+        render();
+    };
+    img.src = "${imgBase64}";
+})();
+${'<'}/script>`;
+                }
+                
+                const el = document.createElement('textarea');
+                el.value = code;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                
+                setCopyStatus(type);
+                setTimeout(() => setCopyStatus(''), 2000);
+            };
+
+            const toggleRecording = () => {
+                if (!canvasRef.current) return;
+
+                if (isRecording) {
+                    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+                        mediaRecorderRef.current.stop();
+                    }
+                    clearInterval(timerRef.current);
+                    setIsRecording(false);
+                    return;
+                }
+
+                const stream = canvasRef.current.captureStream(30);
+                const isTransparent = bgMode === 'transparent';
+                
+                const options = isTransparent ? [
+                    { mimeType: 'video/webm;codecs=vp9' },
+                    { mimeType: 'video/webm;codecs=vp8' },
+                    { mimeType: 'video/webm' }
+                ] : [
+                    { mimeType: 'video/mp4;codecs=avc1' },
+                    { mimeType: 'video/mp4' },
+                    { mimeType: 'video/webm;codecs=vp9' },
+                    { mimeType: 'video/webm' }
+                ];
+                
+                let selectedMime = '';
+                for (let opt of options) {
+                    try { 
+                        if (MediaRecorder.isTypeSupported(opt.mimeType)) { 
+                            mediaRecorderRef.current = new MediaRecorder(stream, opt); 
+                            selectedMime = opt.mimeType;
+                            break; 
+                        } 
+                    } catch (e) {}
+                }
+
+                if (!mediaRecorderRef.current) { alert("当前浏览器不支持相应的视频编码。"); return; }
+
+                chunksRef.current = [];
+                mediaRecorderRef.current.ondataavailable = (e) => { 
+                    if (e.data.size > 0) chunksRef.current.push(e.data); 
+                };
+                
+                mediaRecorderRef.current.onstop = () => {
+                    const ext = selectedMime.includes('mp4') ? 'mp4' : 'webm';
+                    const finalMime = selectedMime || (isTransparent ? 'video/webm' : 'video/mp4');
+                    const blob = new Blob(chunksRef.current, { type: finalMime });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url; 
+                    link.download = `dreamcore-matrix-${Date.now()}.${ext}`; 
+                    link.click();
+                    URL.revokeObjectURL(url);
+                };
+
+                mediaRecorderRef.current.start();
+                setIsRecording(true);
+                setRecordedSeconds(0);
+                
+                timerRef.current = setInterval(() => {
+                    setRecordedSeconds(prev => prev + 1);
+                }, 1000);
+            };
+
+            return (
+                <div className="flex flex-col md:flex-row w-full h-screen overflow-hidden">
+                    
+                    {/* 宸︿晶鎺у埗闈㈡澘 - 鍗?1/4 瀹藉害锛屽唴閮ㄧ嫭绔嬫粴鍔?*/}
+                    <div className="pixel-panel w-full md:w-1/4 h-full flex-shrink-0 border-b md:border-b-0 md:border-r border-[#333] flex flex-col z-10" style={{ backgroundColor: 'var(--panel-bg)' }}>
+                        
+                        {/* 澶撮儴鍥哄畾 */}
+                        <div className="tb-panel-head">
+                            <div className="tb-mark" aria-hidden="true">
+                                <i></i><i></i><i></i><i></i>
+                            </div>
+                            <p className="tb-eyebrow">Generation Tool</p>
+                            <h1>像素生成<span className="en">Dynamic Matrix</span></h1>
+                            <p className="tb-desc">上传图片或输入文字，生成可调节、可录制的像素矩阵视觉。</p>
+                        </div>
+
+                        {/* 鏍稿績婊氬姩鍖哄煙 */}
+                        <div className="p-6 flex-1 min-h-0 overflow-y-auto flex flex-col gap-8">
+                            
+                            {/* 杈撳叆婧?*/}
+                            <div className="flex flex-col gap-4">
+                                <label style={{display:'grid',gap:'8px',width:'100%',minHeight:'110px',padding:'22px 16px',border:'1px dashed rgba(255,255,255,0.22)',background:'var(--tb-surface-2)',cursor:'pointer',textAlign:'center',alignContent:'center',justifyItems:'center',transition:'border-color .15s,background .15s'}}
+                                    onMouseEnter={e=>{e.currentTarget.style.borderColor='var(--tb-accent)';e.currentTarget.style.background='var(--tb-surface-hover)'}}
+                                    onMouseLeave={e=>{e.currentTarget.style.borderColor='rgba(255,255,255,0.22)';e.currentTarget.style.background='var(--tb-surface-2)'}}>
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{stroke:'var(--tb-accent)',strokeWidth:'1.8',strokeLinecap:'round',strokeLinejoin:'round'}}>
+                                        <path d="M12 3v12m0-12 4.5 4.5M12 3 7.5 7.5"/>
+                                        <path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15" style={{stroke:'var(--tb-text-muted)',strokeWidth:'1.6'}}/>
+                                    </svg>
+                                    <strong style={{display:'block',fontSize:'13px',fontWeight:'700',color:'var(--tb-text)',fontFamily:'var(--tb-sans)'}}>{image ? '图像已就绪 · 点击更换' : '上传本地图片'}</strong>
+                                    <span style={{fontFamily:'var(--tb-mono)',fontSize:'10.5px',color:'var(--tb-text-muted)',letterSpacing:'0.04em'}}>JPG · PNG · WebP</span>
+                                    <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
+                                </label>
+                                <div className="flex items-center gap-2">
+                                    <div className="flex-grow h-px bg-[#333]"></div>
+                                    <span className="text-xs text-gray-500 tracking-widest">或</span>
+                                    <div className="flex-grow h-px bg-[#333]"></div>
+                                </div>
+                                <div className="flex flex-col gap-3">
+                                    <input type="text" value={textInput} onChange={e => setTextInput(e.target.value)} placeholder="输入生成文字..." className="bg-[#050505] text-white p-3 text-sm border border-[#444] focus:border-white outline-none font-mono text-center tracking-widest" />
+                                    <button onClick={handleTextRender} className="bg-[#222] hover:bg-white hover:text-black text-white py-3 text-sm font-bold tracking-widest transition-colors border border-[#444] hover:border-white">
+                                        渲染文字
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* 鎺у埗鍖?- 鍥剧墖涓婁紶鍚庡彲鐢?*/}
+                            <div className={`flex flex-col gap-8 transition-opacity duration-300 ${!image ? 'opacity-30 pointer-events-none' : ''}`}>
+                                
+                                {/* 鍩虹璁剧疆 鈥?鐢婚潰鐘舵€佸凡鍒犻櫎 */}
+                                <div className="flex flex-col gap-5 border-t border-[#333] pt-6">
+                                    <SliderField label="像素尺寸" value={pixelSize} min={1} max={40} step={1} onChange={setPixelSize} suffix="px" />
+                                </div>
+
+                                {/* 鐗规晥鍙犲姞 */}
+                                <div className="flex flex-col gap-3 border-t border-[#333] pt-6">
+                                    <label className="text-xs tracking-widest text-gray-400">像素特效</label>
+                                    <div className="flex flex-wrap gap-2">
+                                        {[{id:'base', label:'基础像素'}, {id:'glitch', label:'故障风格'}, {id:'halftone', label:'半调网点'}].map(eff => (
+                                            <button key={eff.id} onClick={() => setPixelEffect(eff.id)}
+                                                className={`btn-toggle py-2 px-3 text-xs flex-grow ${pixelEffect === eff.id ? 'active' : ''}`}>
+                                                {eff.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {pixelEffect === 'base' && (
+                                        <div className="flex flex-col gap-3 bg-[#050505] p-3 mt-2 border border-[#333]">
+                                            {/* 动态 / 静态切换 */}
+                                            <div className="flex border border-[#333]">
+                                                <button onClick={() => setIsAnimating(true)}
+                                                    className={`btn-toggle flex-1 py-1.5 text-xs ${isAnimating ? 'active' : ''}`}>动态</button>
+                                                <button onClick={() => setIsAnimating(false)}
+                                                    className={`btn-toggle flex-1 py-1.5 text-xs ${!isAnimating ? 'active' : ''}`}>静态</button>
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <label className="flex items-center gap-2 text-xs text-gray-400">
+                                                    <input type="checkbox" checked={gapEnabled} onChange={e => setGapEnabled(e.target.checked)} />
+                                                    缝隙底色
+                                                </label>
+                                                {gapEnabled && <input type="color" value={mosaicColor} onChange={e => setMosaicColor(e.target.value)} className="w-6 h-6 cursor-pointer border-0 p-0" />}
+                                            </div>
+                                            {gapEnabled && <SliderField label="缝隙透明度" value={mosaicOpacity} min={0} max={100} step={1} onChange={setMosaicOpacity} suffix="%" />}
+                                        </div>
+                                    )}
+                                    {pixelEffect === 'halftone' && (
+                                        <div className="flex flex-col gap-4 bg-[#050505] p-3 mt-2 border border-[#333]">
+                                            <SliderField label="网点间距" value={halftoneSpacing} min={1} max={20} step={1} onChange={setHalftoneSpacing} suffix="px" />
+                                            <SliderField label="最大点大小" value={halftoneMaxDotSize} min={1} max={20} step={1} onChange={setHalftoneMaxDotSize} suffix="px" />
+                                            <SliderField label="网点角度" value={halftoneAngle} min={-45} max={45} step={1} onChange={setHalftoneAngle} suffix="°" />
+                                            <label className="flex items-center gap-2 text-xs text-gray-400">
+                                                <input type="checkbox" checked={halftoneInvert} onChange={e => setHalftoneInvert(e.target.checked)} />
+                                                明暗反转
+                                            </label>
+                                            <label className="flex flex-col gap-2 text-xs text-gray-400">
+                                                点形状
+                                                <select value={halftoneDotShape} onChange={e => setHalftoneDotShape(e.target.value)} className="bg-[#111] border border-[#333] p-2 text-white outline-none">
+                                                    <option value="circle">圆形</option>
+                                                    <option value="square">方形</option>
+                                                </select>
+                                            </label>
+                                        </div>
+                                    )}
+                                    {/* 故障风格子类型 */}
+                                    {pixelEffect === 'glitch' && (
+                                        <div className="flex flex-col gap-7 bg-[#050505] p-6 pt-5 pb-6 mt-3 border border-[#333]">
+                                            {/* 动态 / 静态切换 */}
+                                            <div className="flex border border-[#333]">
+                                                <button onClick={() => setGlitchIsAnimating(true)}
+                                                    className={`btn-toggle flex-1 py-2 text-xs ${glitchIsAnimating ? 'active' : ''}`}>动态</button>
+                                                <button onClick={() => setGlitchIsAnimating(false)}
+                                                    className={`btn-toggle flex-1 py-2 text-xs ${!glitchIsAnimating ? 'active' : ''}`}>静态</button>
+                                            </div>
+                                            <div className="flex flex-col gap-2">
+                                                <label className="text-xs text-gray-400 tracking-widest">故障类型</label>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    {[
+                                                        {id:'rgb',      label:'RGB分离'},
+                                                        {id:'scanline', label:'扫描线'},
+                                                        {id:'noise',    label:'雪花噪点'},
+                                                        {id:'vhs',      label:'VHS复古'}
+                                                    ].map(g => (
+                                                        <button key={g.id} onClick={() => setGlitchType(g.id)}
+                                                            className={`btn-toggle py-2 text-xs ${glitchType === g.id ? 'active' : ''}`}>
+                                                            {g.label}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            {/* 强度（控制每条撕裂的幅度）— 扫描线无需 */}
+                                            {glitchType !== 'scanline' && (
+                                                <SliderField label="强度" value={glitchIntensity} min={5} max={100} step={1} onChange={setGlitchIntensity} />
+                                            )}
+                                            {/* RGB分离：故障条数目（控制出现多少条） */}
+                                            {glitchType === 'rgb' && (
+                                                <SliderField label="故障条数目" value={glitchTearCount} min={5} max={100} step={1} onChange={setGlitchTearCount} />
+                                            )}
+                                            {/* RGB分离：故障块数目（叠加闪烁块） */}
+                                            {glitchType === 'rgb' && (
+                                                <SliderField label="故障块数目" value={glitchBlockCount} min={0} max={30} step={1} onChange={setGlitchBlockCount} />
+                                            )}
+
+                                            {/* RGB分离：通道偏移 + 色彩预设 */}
+                                            {glitchType === 'rgb' && (<>
+                                                <SliderField label="通道偏移距离" value={glitchRgbOffset} min={1} max={10} step={1} onChange={setGlitchRgbOffset} suffix="px" />
+                                                <label className="text-xs text-gray-400">颜色预设</label>
+                                                <div className="grid grid-cols-4 gap-1">
+                                                    {[
+                                                        {id:'blue',  label:'蓝',  c:['#ff0000','#00ff00','#0000ff']},
+                                                        {id:'green', label:'绿',  c:['#ff00ff','#00ff00','#0000ff']},
+                                                        {id:'bw',    label:'黑白', c:['#ffffff','#888888','#000000']},
+                                                        {id:'yellow',label:'黄',  c:['#0055ff','#ffdd00','#0099ff']}
+                                                    ].map(cp => (
+                                                        <button key={cp.id} onClick={() => {
+                                                            setGlitchColorPreset(cp.id);
+                                                            setGlitchCh1(cp.c[0]); setGlitchCh2(cp.c[1]); setGlitchCh3(cp.c[2]);
+                                                        }}
+                                                            className={`btn-toggle py-1.5 text-xs ${glitchColorPreset === cp.id ? 'active' : ''}`}>
+                                                            {cp.label}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <label className="text-xs text-gray-400">自定义通道色</label>
+                                                <div className="flex gap-3 items-center">
+                                                    <div className="flex flex-col items-center gap-1">
+                                                        <input type="color" value={glitchCh1} onChange={e => setGlitchCh1(e.target.value)} className="w-8 h-7 cursor-pointer border-0 p-0" />
+                                                        <span className="text-[9px] text-gray-500">Ch1</span>
+                                                    </div>
+                                                    <div className="flex flex-col items-center gap-1">
+                                                        <input type="color" value={glitchCh2} onChange={e => setGlitchCh2(e.target.value)} className="w-8 h-7 cursor-pointer border-0 p-0" />
+                                                        <span className="text-[9px] text-gray-500">Ch2</span>
+                                                    </div>
+                                                    <div className="flex flex-col items-center gap-1">
+                                                        <input type="color" value={glitchCh3} onChange={e => setGlitchCh3(e.target.value)} className="w-8 h-7 cursor-pointer border-0 p-0" />
+                                                        <span className="text-[9px] text-gray-500">Ch3</span>
+                                                    </div>
+                                                    <div style={{flex:'1',height:'20px',background:`linear-gradient(90deg,${glitchCh1},${glitchCh2},${glitchCh3})`,borderRadius:'0'}}></div>
+                                                </div>
+                                            </>)}
+                                            {glitchType === 'scanline' && (<>
+                                                <SliderField label="线条透明度" value={glitchScanlineOpacity} min={5} max={90} step={1} onChange={setGlitchScanlineOpacity} suffix="%" />
+                                                <SliderField label="线条间隔" value={glitchScanlineSpacing} min={1} max={8} step={1} onChange={setGlitchScanlineSpacing} suffix="px" />
+                                                <label className="flex items-center gap-2 text-xs cursor-pointer select-none" style={{color:'rgba(156,163,175,0.9)'}}>
+                                                    <input type="checkbox" checked={glitchScanlineFullCanvas} onChange={e => setGlitchScanlineFullCanvas(e.target.checked)}
+                                                        style={{width:'13px',height:'13px',accentColor:'var(--tb-accent)',cursor:'pointer'}} />
+                                                    映射到全图
+                                                </label>
+                                            </>)}
+                                            {glitchType === 'noise' && (
+                                                <SliderField label="噪点密度" value={glitchNoiseAmount} min={1} max={80} step={1} onChange={setGlitchNoiseAmount} suffix="%" />
+                                            )}
+                                            {glitchType === 'flicker' && (
+                                                <SliderField label="闪烁块数量" value={glitchBlockCount} min={1} max={30} step={1} onChange={setGlitchBlockCount} />
+                                            )}
+                                            {glitchType === 'vhs' && (<>
+                                                <SliderField label="横向抖动" value={glitchVhsJitter} min={1} max={30} step={1} onChange={setGlitchVhsJitter} suffix="px" />
+                                                <SliderField label="色彩偏移" value={glitchRgbOffset} min={1} max={10} step={1} onChange={setGlitchRgbOffset} suffix="px" />
+                                            </>)}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 色彩映射 */}
+                                <div className="flex flex-col gap-3 border-t border-[#333] pt-6">
+                                    <label className="text-xs tracking-widest text-gray-400">光影色彩映射</label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {[{id:'original', label:'保持原图'}, {id:'grayscale', label:'黑白明度'}, {id:'solid', label:'纯色映射'}, {id:'gradient', label:'全域渐变'}].map(mode => (
+                                            <button key={mode.id} onClick={() => setColorMode(mode.id)}
+                                                className={`btn-toggle py-2 text-xs ${colorMode === mode.id ? 'active' : ''}`}>
+                                                {mode.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    
+                                    {colorMode === 'solid' && (
+                                        <div className="flex items-center justify-between bg-[#050505] p-3 mt-2 border border-[#333]">
+                                            <span className="text-xs text-gray-400">映射主题色</span>
+                                            <input type="color" value={solidColor} onChange={e => setSolidColor(e.target.value)} className="w-6 h-6 cursor-pointer border-0 p-0" />
+                                        </div>
+                                    )}
+
+                                    {colorMode === 'gradient' && (
+                                        <div className="flex flex-col gap-4 bg-[#050505] p-4 mt-2 border border-[#333]">
+                                            <p className="text-xs text-pink-200">在右侧画板中按住拖拽控制渐变方向</p>
+                                            <div className="flex items-center gap-3">
+                                                <span className="text-xs text-gray-500 w-8">暗部</span>
+                                                <input type="color" value={darkColor1} onChange={e=>setDarkColor1(e.target.value)} className="flex-1 h-6 cursor-pointer border-0 p-0" />
+                                                <span className="text-xs text-gray-500">→</span>
+                                                <input type="color" value={darkColor2} onChange={e=>setDarkColor2(e.target.value)} className="flex-1 h-6 cursor-pointer border-0 p-0" />
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                <span className="text-xs text-gray-500 w-8">亮部</span>
+                                                <input type="color" value={lightColor1} onChange={e=>setLightColor1(e.target.value)} className="flex-1 h-6 cursor-pointer border-0 p-0" />
+                                                <span className="text-xs text-gray-500">→</span>
+                                                <input type="color" value={lightColor2} onChange={e=>setLightColor2(e.target.value)} className="flex-1 h-6 cursor-pointer border-0 p-0" />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* 视频与导出设置 */}
+                                <div className="unified-hidden">
+                                    <div className="flex flex-col gap-3">
+                                        <label className="text-xs tracking-widest text-gray-400">视频透明度（Alpha 通道）</label>
+                                        <div className="flex border border-[#333]">
+                                            <button onClick={() => setBgMode('solid')} className={`btn-toggle flex-1 py-2 text-sm ${bgMode==='solid' ? 'active' : 'hover:bg-[#222]'}`}>实心黑底 (MP4)</button>
+                                            <button onClick={() => setBgMode('transparent')} className={`btn-toggle flex-1 py-2 text-sm ${bgMode==='transparent' ? 'active' : 'hover:bg-[#222]'}`} title="导出 WebM 透明视频，支持叠放在其他视频上方">透明底色 (WebM)</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="unified-hidden">
+                            <button id="exportPng" type="button" onClick={downloadImage} disabled={!image}>导出 PNG</button>
+                            <button id="exportSvg" type="button" onClick={downloadSvg} disabled={!image}>导出 SVG</button>
+                        </div>
+
+                    </div>
+
+                    {/* 鍙充晶棰勮鍖哄煙 - 鍗?3/4 瀹藉害 */}
+                    <div ref={boardRef} className="w-full md:w-3/4 h-full relative transition-colors duration-500 pixel-board tb-unified-board-bg"
+                         onWheel={handleBoardWheel}>
+                        {/* 调色盘按钮：右上角 */}
+                        <div style={{position:'absolute',top:'12px',right:'12px',zIndex:20,display:'flex',alignItems:'center',gap:'6px'}}>
+                            <label title="更改画板背景色" style={{
+                                width:'30px',height:'30px',borderRadius:'4px',cursor:'pointer',
+                                background:'rgba(30,30,30,0.75)',
+                                border: boardBgColor!=='transparent' ? '2px solid '+boardBgColor : '1px solid rgba(255,255,255,0.18)',
+                                boxShadow: boardBgColor!=='transparent' ? '0 0 0 1px '+boardBgColor : '0 2px 8px rgba(0,0,0,0.4)',
+                                display:'flex',alignItems:'center',justifyContent:'center',
+                                position:'relative',backdropFilter:'blur(4px)'
+                            }}>
+                                <input type="color" value={boardBgColor==='transparent'?'#000000':boardBgColor}
+                                    onInput={e=>setBoardBgColor(e.target.value)}
+                                    onChange={e=>setBoardBgColor(e.target.value)}
+                                    style={{position:'absolute',inset:0,opacity:0,cursor:'pointer',width:'100%',height:'100%'}} />
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" style={{pointerEvents:'none',flexShrink:0}}>
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01A1.49 1.49 0 0 1 12.64 19.5c0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z" stroke="rgba(255,255,255,0.75)" strokeWidth="1.4" strokeLinecap="round"/>
+                                    <circle cx="6.5" cy="11.5" r="1.25" fill="rgba(255,255,255,0.75)"/>
+                                    <circle cx="9" cy="7.5" r="1.25" fill="rgba(255,255,255,0.75)"/>
+                                    <circle cx="14.5" cy="7" r="1.25" fill="rgba(255,255,255,0.75)"/>
+                                    <circle cx="17.5" cy="10" r="1.25" fill="rgba(255,255,255,0.75)"/>
+                                </svg>
+                            </label>
+                            {boardBgColor!=='transparent' && (
+                                <button onClick={()=>setBoardBgColor('transparent')}
+                                    title="恢复透明/棋盘格"
+                                    style={{width:'24px',height:'24px',borderRadius:'4px',background:'rgba(30,30,30,0.75)',
+                                            color:'rgba(255,255,255,0.7)',border:'1px solid rgba(255,255,255,0.18)',
+                                            cursor:'pointer',fontSize:'14px',lineHeight:'1',
+                                            display:'flex',alignItems:'center',justifyContent:'center',
+                                            backdropFilter:'blur(4px)'}}>
+                                    ×
+                                </button>
+                            )}
+                        </div>
+
+                        {/* 鍘诲簳妗嗙殑鏃犵晫闄愭偓娴媺鏉?(宸︿笅瑙? */}
+
+                        {/* 绌虹姸鎬佸凡鍒犻櫎锛岀洿鎺ユ樉绀烘鐩樻牸鑳屾櫙 */}
+                        
+                        {/* 瀹岀編缁濆灞呬腑鐨勭敾鏉垮鍣?*/}
+                        <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+                            <div className="relative" style={{ touchAction: 'none' }} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp}>
+                                <canvas ref={canvasRef} className={`block ${colorMode === 'gradient' ? 'cursor-crosshair' : ''}`} />
+                                
+                                {image && colorMode === 'gradient' && (
+                                    <svg className="absolute top-0 left-0 w-full h-full pointer-events-none z-10">
+                                        <line x1={`${gradStart.x * 100}%`} y1={`${gradStart.y * 100}%`} x2={`${gradEnd.x * 100}%`} y2={`${gradEnd.y * 100}%`} stroke="rgba(255,255,255,0.8)" strokeWidth="1.5" strokeDasharray="4,2" />
+                                        <line x1={`${gradStart.x * 100}%`} y1={`${gradStart.y * 100}%`} x2={`${gradEnd.x * 100}%`} y2={`${gradEnd.y * 100}%`} stroke="rgba(0,0,0,0.5)" strokeWidth="0.5" strokeDasharray="4,2" />
+                                        <circle cx={`${gradStart.x * 100}%`} cy={`${gradStart.y * 100}%`} r="3" fill="#ff007f" stroke="white" strokeWidth="1" />
+                                        <rect x={`calc(${gradEnd.x * 100}% - 3px)`} y={`calc(${gradEnd.y * 100}% - 3px)`} width="6" height="6" fill="#00f0ff" stroke="white" strokeWidth="1" />
+                                    </svg>
+                                )}
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+    <script>
+    // postMessage bridge: receive export/record/copy commands from shell
+    window.addEventListener('message', e => {
+        const d = e.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'mb:export' && d.format === 'png') {
+            const btn = document.getElementById('exportPng');
+            if (btn) btn.click();
+        } else if (d.type === 'mb:export' && d.format === 'svg') {
+            const btn = document.getElementById('exportSvg');
+            if (btn) btn.click();
+        } else if (d.type === 'mb:record') {
+            const evt = new CustomEvent('mb:triggerRecord');
+            window.dispatchEvent(evt);
+        } else if (d.type === 'mb:recordGif') {
+            window.dispatchEvent(new CustomEvent('mb:triggerRecordGif'));
+        } else if (d.type === 'mb:copyCode') {
+            const evt = new CustomEvent('mb:triggerCopyCode', { detail: d.codeType });
+            window.dispatchEvent(evt);
+        }
+    });
+
+    // GIF recording: lightweight frame capture
+    (function(){
+      let gifFrames = [];
+      let gifTimer = null;
+      let gifRecording = false;
+      const GIF_FPS = 10;
+      const GIF_MAX_FRAMES = 100;
+
+      window.addEventListener('mb:triggerRecordGif', () => {
+        if (gifRecording) {
+          stopGifRecord();
+        } else {
+          startGifRecord();
+        }
+      });
+
+      function startGifRecord() {
+        const canvas = document.querySelector('canvas.pixel-canvas') || document.querySelector('canvas');
+        if (!canvas) { alert('鎵句笉鍒板儚绱犵敾甯?); return; }
+        gifFrames = [];
+        gifRecording = true;
+        gifTimer = setInterval(() => {
+          if (gifFrames.length >= GIF_MAX_FRAMES) { stopGifRecord(); return; }
+          const tmp = document.createElement('canvas');
+          tmp.width = canvas.width; tmp.height = canvas.height;
+          tmp.getContext('2d').drawImage(canvas, 0, 0);
+          gifFrames.push({ dataUrl: tmp.toDataURL('image/png'), delay: Math.round(1000/GIF_FPS) });
+        }, 1000 / GIF_FPS);
+      }
+
+      function stopGifRecord() {
+        clearInterval(gifTimer);
+        gifRecording = false;
+        if (gifFrames.length === 0) return;
+        encodeAndDownloadGif(gifFrames);
+        gifFrames = [];
+        window.parent.postMessage({ type: 'mb:recordStopped' }, '*');
+      }
+
+      function encodeAndDownloadGif(frames) {
+        // Use canvas-apng fallback: save as WebP sequence or use gif.js if available
+        // Simple approach: export first frame as PNG with note
+        // For full GIF, we use omggif inline encoder
+        try {
+          buildGifBlob(frames).then(blob => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url;
+            a.download = `pixel-animation-${Date.now()}.gif`; a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+          });
+        } catch(err) {
+          // Fallback: download frames as zip is complex, just alert
+          alert(`已捕获 ${frames.length} 帧。请安装 gif.js 库以完整导出 GIF。`);
+        }
+      }
+
+      async function buildGifBlob(frames) {
+        // Inline minimal GIF encoder using omggif algorithm
+        const { width, height } = await (new Promise(res => {
+          const img = new Image(); img.onload = () => res(img); img.src = frames[0].dataUrl;
+        }));
+        const W = width, H = height;
+
+        // Collect all pixels from all frames
+        const allFrameData = await Promise.all(frames.map(f => getFramePixels(f.dataUrl, W, H)));
+
+        // Build global color table (up to 256 colors via median-cut approximation)
+        const palette = buildPalette(allFrameData, 256);
+        const palSize = Math.max(2, nextPow2(palette.length));
+
+        const out = [];
+        // GIF header
+        writeStr(out, 'GIF89a');
+        writeU16(out, W); writeU16(out, H);
+        // Global Color Table Flag, Color Resolution, Sort Flag, Size of Global Color Table
+        const gct_size = Math.log2(palSize) - 1;
+        out.push(0x80 | (7 << 4) | gct_size); // packed
+        out.push(0); // bg color index
+        out.push(0); // pixel aspect ratio
+        // Global color table
+        for (let i = 0; i < palSize; i++) {
+          const c = palette[i] || [0,0,0];
+          out.push(c[0], c[1], c[2]);
+        }
+        // Netscape loop extension
+        out.push(0x21, 0xFF, 0x0B);
+        writeStr(out, 'NETSCAPE2.0');
+        out.push(3, 1, 0, 0, 0);
+
+        // Frames
+        for (let fi = 0; fi < allFrameData.length; fi++) {
+          const pixels = allFrameData[fi];
+          const delay = Math.round(frames[fi].delay / 10);
+          // Graphic control extension
+          out.push(0x21, 0xF9, 0x04, 0x00);
+          writeU16(out, delay);
+          out.push(0, 0);
+          // Image descriptor
+          out.push(0x2C);
+          writeU16(out, 0); writeU16(out, 0); writeU16(out, W); writeU16(out, H);
+          out.push(0); // no local color table
+          // LZW minimum code size
+          const minCode = Math.max(2, Math.ceil(Math.log2(palSize)));
+          out.push(minCode);
+          // Index pixels
+          const indices = pixels.map(p => nearestColor(p, palette));
+          // LZW encode
+          const lzw = lzwEncode(indices, minCode);
+          // Write in 255-byte sub-blocks
+          for (let i = 0; i < lzw.length; i += 255) {
+            const chunk = lzw.slice(i, i + 255);
+            out.push(chunk.length, ...chunk);
+          }
+          out.push(0); // block terminator
+        }
+        out.push(0x3B); // trailer
+        return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+      }
+
+      function getFramePixels(dataUrl, W, H) {
+        return new Promise(res => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas'); c.width = W; c.height = H;
+            const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, W, H);
+            const id = cx.getImageData(0, 0, W, H).data;
+            const pixels = [];
+            for (let i = 0; i < id.length; i += 4) pixels.push([id[i], id[i+1], id[i+2]]);
+            res(pixels);
+          };
+          img.src = dataUrl;
+        });
+      }
+
+      function buildPalette(allFrames, maxColors) {
+        // Sample every Nth pixel for speed
+        const all = [];
+        const step = Math.max(1, Math.floor(allFrames[0].length * allFrames.length / 4000));
+        for (const frame of allFrames) for (let i = 0; i < frame.length; i += step) all.push(frame[i]);
+        // Median-cut (simplified: k-means with 1 iteration)
+        const buckets = [all];
+        while (buckets.length < maxColors && buckets.some(b => b.length > 1)) {
+          buckets.sort((a,b) => b.length - a.length);
+          const big = buckets.shift();
+          if (big.length <= 1) { buckets.push(big); break; }
+          const [axis] = [0,1,2].map(a => ({ a, r: Math.max(...big.map(p=>p[a])) - Math.min(...big.map(p=>p[a])) })).sort((a,b)=>b.r-a.r);
+          big.sort((a,b)=>a[axis.a]-b[axis.a]);
+          const mid = Math.floor(big.length/2);
+          buckets.push(big.slice(0,mid), big.slice(mid));
+        }
+        return buckets.map(b => {
+          const n = b.length;
+          return [Math.round(b.reduce((s,p)=>s+p[0],0)/n), Math.round(b.reduce((s,p)=>s+p[1],0)/n), Math.round(b.reduce((s,p)=>s+p[2],0)/n)];
+        });
+      }
+
+      function nearestColor(px, palette) {
+        let best = 0, bestD = Infinity;
+        for (let i = 0; i < palette.length; i++) {
+          const c = palette[i];
+          const d = (px[0]-c[0])**2 + (px[1]-c[1])**2 + (px[2]-c[2])**2;
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
+      }
+
+      function nextPow2(n) { let p=1; while(p<n) p<<=1; return p; }
+      function writeU16(out, v) { out.push(v & 0xFF, (v >> 8) & 0xFF); }
+      function writeStr(out, s) { for (let i=0;i<s.length;i++) out.push(s.charCodeAt(i)); }
+
+      function lzwEncode(indices, minCode) {
+        const clearCode = 1 << minCode;
+        const eofCode = clearCode + 1;
+        let codeSize = minCode + 1;
+        let nextCode = eofCode + 1;
+        const table = new Map();
+        const initTable = () => { table.clear(); for (let i=0;i<clearCode+2;i++) table.set(String(i), i); };
+        const bits = [];
+        const addBits = (code) => {
+          for (let i=0;i<codeSize;i++) bits.push((code>>i)&1);
+          if (nextCode >= (1<<codeSize) && codeSize < 12) codeSize++;
+        };
+        initTable();
+        addBits(clearCode);
+        let buffer = String(indices[0]);
+        for (let i=1;i<indices.length;i++) {
+          const next = buffer + ',' + indices[i];
+          if (table.has(next)) { buffer = next; }
+          else {
+            addBits(table.get(buffer));
+            table.set(next, nextCode++);
+            buffer = String(indices[i]);
+            if (nextCode > 4096) { addBits(clearCode); initTable(); codeSize = minCode+1; nextCode = eofCode+1; }
+          }
+        }
+        addBits(table.get(buffer));
+        addBits(eofCode);
+        // Pack bits into bytes
+        const bytes = [];
+        for (let i=0;i<bits.length;i+=8) {
+          let byte=0; for(let j=0;j<8&&i+j<bits.length;j++) byte|=(bits[i+j]<<j); bytes.push(byte);
+        }
+        return bytes;
+      }
+    })();
+    </script>
+    <script src="../shared/morphbox-bridge.js"></script>
+</body>
+</html>

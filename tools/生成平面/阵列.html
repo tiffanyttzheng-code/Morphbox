@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>矩阵阵列 · Matrix Array</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../shared/tool-base.css">
+<style>
+.checkerboard {
+  background-color:#f1f5f9;
+  background-image:linear-gradient(45deg,#e2e8f0 25%,transparent 25%,transparent 75%,#e2e8f0 75%),
+    linear-gradient(45deg,#e2e8f0 25%,transparent 25%,transparent 75%,#e2e8f0 75%);
+  background-size:20px 20px; background-position:0 0,10px 10px;
+}
+.hidden-panel { display:none !important; }
+.tab-btn.active { background:var(--tb-text)!important; color:var(--tb-primary-fg)!important; border-color:var(--tb-text)!important; }
+
+/* --- Field label: Chinese text + (English) inline --- */
+.fl { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:var(--tb-text); margin-bottom:7px; gap:4px; }
+.fl .en { font-family:var(--tb-mono); font-size:9.5px; color:var(--tb-text-faint); letter-spacing:.04em; flex:1; }
+
+/* --- Editable number: 4-digit wide, always-visible underline --- */
+.ve {
+    cursor:text; font-family:var(--tb-mono); font-size:11px; color:var(--tb-accent);
+    width:48px; min-width:0; text-align:right; outline:none; border:none;
+    border-bottom:1px solid var(--tb-accent);  /* 始终有颜色 */
+    background:transparent; padding:0 0 2px 0; flex-shrink:0;
+}
+.ve:focus { color:var(--tb-text); }
+
+/* --- Upload zone --- */
+.upload-zone {
+  display:grid; gap:8px; width:100%; min-height:110px; padding:22px 16px;
+  border:1px dashed var(--tb-border-strong); background:var(--tb-surface-2);
+  cursor:pointer; text-align:center; align-content:center; justify-items:center;
+  transition:border-color .15s,background .15s;
+}
+.upload-zone:hover { border-color:var(--tb-accent); background:var(--tb-surface-hover); }
+.upload-zone strong { font-size:13px; font-weight:700; color:var(--tb-text); font-family:var(--tb-sans); }
+.upload-zone span { font-family:var(--tb-mono); font-size:10.5px; color:var(--tb-text-muted); letter-spacing:.04em; }
+
+/* --- Custom color picker swatch --- */
+.color-swatch {
+  width:28px; height:28px; border:1px solid var(--tb-border); cursor:pointer;
+  flex-shrink:0; border-radius:0;
+}
+.color-row2 { display:flex; align-items:center; gap:8px; }
+.color-block2 { display:flex; flex-direction:column; gap:6px; }
+.alpha-row { display:flex; align-items:center; gap:6px; }
+.alpha-label { font-family:var(--tb-mono); font-size:10px; color:var(--tb-text-faint); letter-spacing:.1em; flex-shrink:0; }
+.alpha-val { font-family:var(--tb-mono); font-size:11px; color:var(--tb-accent); min-width:28px; text-align:right; flex-shrink:0; }
+.hex-input { font-family:var(--tb-mono)!important; font-size:11px!important; letter-spacing:.08em!important; text-transform:uppercase!important; width:68px!important; height:26px!important; padding:0 6px!important; }
+
+/* --- Gradient multi-stop --- */
+.grad-bar-wrap { position:relative; height:32px; cursor:pointer; margin:8px 0; }
+.grad-bar-track { position:absolute; inset:8px 0; background:linear-gradient(to right,#3b82f6,#93c5fd); }
+.grad-handle { position:absolute; top:0; width:16px; height:32px; transform:translateX(-50%); cursor:ew-resize; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.grad-handle-thumb { width:12px; height:12px; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.4); }
+.grad-handle.selected .grad-handle-thumb { border-color:var(--tb-accent); box-shadow:0 0 0 1px var(--tb-accent); }
+.stop-row { display:flex; align-items:center; gap:5px; padding:3px 0; border-bottom:1px solid var(--tb-border); }
+.stop-row:last-child { border-bottom:none; }
+.stop-pos-inp { width:34px; font-family:var(--tb-mono); font-size:11px; text-align:right; height:24px; padding:0 3px; -moz-appearance:textfield; cursor:ew-resize; }
+.stop-pos-inp::-webkit-outer-spin-button,.stop-pos-inp::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.stop-pos-inp:focus { cursor:text; }
+.stop-swatch { width:20px; height:20px; border:1px solid var(--tb-border); cursor:pointer; flex-shrink:0; }
+.stop-hex-inp { width:56px; font-family:var(--tb-mono); font-size:11px; height:24px; padding:0 4px; text-transform:uppercase; }
+.stop-op-inp { width:44px; font-family:var(--tb-mono); font-size:11px; height:24px; padding:0 4px; text-align:right; -moz-appearance:textfield; cursor:ew-resize; }
+.stop-op-inp::-webkit-outer-spin-button,.stop-op-inp::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.stop-op-inp:focus { cursor:text; }
+.stop-pct { font-family:var(--tb-mono); font-size:10px; color:var(--tb-text-faint); flex-shrink:0; }
+.stop-del { width:18px; height:18px; background:transparent; border:1px solid var(--tb-border); color:var(--tb-text-muted); font-size:13px; line-height:1; cursor:pointer; display:grid; place-items:center; flex-shrink:0; }
+.stop-del:hover { border-color:var(--tb-danger); color:var(--tb-danger); }
+.grad-toolbar { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
+.grad-tool-btn { height:26px; padding:0 8px; background:var(--tb-surface-2); border:1px solid var(--tb-border); color:var(--tb-text-muted); font-size:13px; cursor:pointer; }
+.grad-tool-btn:hover { border-color:var(--tb-accent); color:var(--tb-accent); }
+.stops-header { display:flex; justify-content:space-between; align-items:center; margin:8px 0 4px; }
+.stops-title { font-family:var(--tb-mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--tb-text-faint); }
+.add-stop-btn { width:20px; height:20px; background:var(--tb-surface-2); border:1px solid var(--tb-border); color:var(--tb-text-muted); font-size:16px; cursor:pointer; display:grid; place-items:center; }
+.add-stop-btn:hover { border-color:var(--tb-accent); color:var(--tb-accent); }
+
+/* --- Custom Color Picker Popup --- */
+#cpPopup {
+  position:fixed; z-index:9999;
+  background:var(--tb-surface); border:1px solid var(--tb-border-strong);
+  box-shadow:0 12px 32px rgba(0,0,0,.5);
+  width:240px; padding:10px;
+  display:none;
+}
+#cpPopup.open { display:block; }
+#cpCanvas { display:block; width:100%; height:150px; cursor:crosshair; touch-action:none; }
+.cp-hue-wrap { margin-top:8px; }
+#cpHueCanvas { display:block; width:100%; height:14px; cursor:pointer; touch-action:none; }
+.cp-hue-slider { position:relative; }
+.cp-hue-thumb { position:absolute; top:-3px; width:8px; height:20px; background:transparent; border:2px solid #fff; box-shadow:0 0 0 1px rgba(0,0,0,.5); pointer-events:none; transform:translateX(-50%); }
+.cp-inputs { display:flex; gap:5px; margin-top:8px; align-items:flex-end; }
+.cp-swatch-preview { width:28px; height:28px; border:1px solid var(--tb-border); flex-shrink:0; }
+.cp-hex-row { flex:1; display:flex; flex-direction:column; gap:2px; }
+.cp-hex-in { width:100%; font-family:var(--tb-mono); font-size:11px; height:26px; padding:0 5px; text-transform:uppercase; }
+.cp-rgb-row { display:flex; gap:4px; }
+.cp-rgb-in { width:48px; font-family:var(--tb-mono); font-size:11px; height:26px; padding:0 4px; text-align:center; }
+.cp-rgb-label { font-family:var(--tb-mono); font-size:9px; color:var(--tb-text-faint); text-align:center; letter-spacing:.1em; }
+
+/* Stroke toggle */
+.stroke-toggle-row { display:flex; align-items:center; gap:8px; }
+.stroke-toggle-row label { font-size:12px; color:var(--tb-text); cursor:pointer; }
+
+/* Mode toggle: 单个图形 | 整体矩阵 */
+.mode-toggle { display:flex; width:100%; border:1px solid var(--tb-border); margin-bottom:12px; }
+.mode-btn { flex:1; height:28px; background:var(--tb-surface-2); border:none; color:var(--tb-text-muted); font-family:var(--tb-mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; transition:background .15s,color .15s; }
+.mode-btn + .mode-btn { border-left:1px solid var(--tb-border); }
+.mode-btn.active { background:var(--tb-text); color:var(--tb-primary-fg); font-weight:700; }
+.mode-btn:hover:not(.active) { background:var(--tb-surface-hover); color:var(--tb-text); }
+
+/* Scrubber number input (left-right drag) */
+.scrub-inp {
+  font-family:var(--tb-mono); font-size:11px; color:var(--tb-accent);
+  width:44px; height:24px; padding:0 4px;
+  background:var(--tb-surface-2); border:1px solid var(--tb-border);
+  text-align:right; outline:none; cursor:ew-resize;
+  /* hide spinners */
+  -moz-appearance:textfield; -webkit-appearance:none;
+}
+.scrub-inp::-webkit-outer-spin-button,
+.scrub-inp::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.scrub-inp:focus { cursor:text; border-color:var(--tb-accent); color:var(--tb-text); }
+
+/* Inactive section overlay */
+.section-inactive { opacity:.4; pointer-events:none; }
+</style>
+<style>
+/* ---- MorphBox dark overrides ---- */
+.tb-mark-cat { display:block; height:40px; width:auto; margin-bottom:14px; image-rendering:pixelated; }
+body { background:var(--tb-bg)!important; color:var(--tb-text)!important; }
+.checkerboard {
+  background-color:var(--tb-canvas-bg)!important;
+  background-image:linear-gradient(45deg,var(--tb-canvas-checker) 25%,transparent 25%),linear-gradient(-45deg,var(--tb-canvas-checker) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--tb-canvas-checker) 75%),linear-gradient(-45deg,transparent 75%,var(--tb-canvas-checker) 75%)!important;
+  background-size:18px 18px!important; background-position:0 0,0 9px,9px -9px,-9px 0!important;
+}
+input[type="number"],input[type="text"] { background:var(--tb-surface-2)!important; color:var(--tb-text)!important; border-color:var(--tb-border)!important; }
+input[type="number"]:focus,input[type="text"]:focus { border-color:var(--tb-accent)!important; outline:none!important; }
+select { background:var(--tb-surface-2)!important; color:var(--tb-text)!important; border-color:var(--tb-border)!important; }
+select option { background:var(--tb-surface)!important; color:var(--tb-text)!important; }
+input[type="range"] { -webkit-appearance:none!important; appearance:none!important; height:22px!important; background:transparent!important; outline:none!important; }
+input[type="range"]::-webkit-slider-runnable-track { height:2px!important; background:var(--tb-border-strong)!important; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none!important; width:12px!important; height:12px!important; background:var(--tb-accent)!important; margin-top:-5px!important; border-radius:0!important; }
+input[type="checkbox"] { -webkit-appearance:none!important; appearance:none!important; width:14px!important; height:14px!important; background:var(--tb-surface-2)!important; border:1px solid var(--tb-border-strong)!important; cursor:pointer!important; position:relative!important; border-radius:0!important; flex-shrink:0!important; }
+input[type="checkbox"]:checked { background:var(--tb-accent)!important; border-color:var(--tb-accent)!important; }
+input[type="checkbox"]:checked::after { content:""!important; position:absolute!important; inset:1px!important; background:var(--tb-primary-fg)!important; clip-path:polygon(20% 50%,0 70%,40% 100%,100% 30%,80% 10%,40% 60%)!important; }
+.tab-btn { background:var(--tb-surface-2)!important; color:var(--tb-text-muted)!important; border-color:var(--tb-border)!important; border-radius:0!important; }
+.tool-panel { width:300px!important; min-width:300px!important; max-width:300px!important; background:var(--tb-surface)!important; border-right-color:var(--tb-border)!important; box-shadow:none!important; }
+.tool-panel .overflow-y-auto { padding:0!important; }
+.tool-panel .space-y-5>* { margin-top:0!important; }
+.tool-panel section { background:transparent!important; border:none!important; border-bottom:1px solid var(--tb-border)!important; border-radius:0!important; box-shadow:none!important; padding:18px 22px!important; margin:0!important; }
+.tool-panel section:last-child { border-bottom:none!important; }
+.tool-panel section h2 { font-family:var(--tb-mono)!important; font-size:9.5px!important; letter-spacing:.16em!important; text-transform:uppercase!important; color:var(--tb-text-faint)!important; font-weight:400!important; margin-bottom:14px!important; }
+.bg-white,.bg-gray-50,.bg-gray-100 { background:var(--tb-surface)!important; }
+.border-gray-100,.border-gray-200,.border-gray-300 { border-color:var(--tb-border)!important; }
+.text-gray-800,.text-gray-900 { color:var(--tb-text)!important; }
+.text-gray-700,.text-gray-600 { color:var(--tb-text-muted)!important; }
+.text-gray-500,.text-gray-400 { color:var(--tb-text-faint)!important; }
+.rounded,.rounded-md,.rounded-lg,.rounded-xl,.rounded-full,.rounded-2xl { border-radius:0!important; }
+.shadow-sm,.shadow,.shadow-md,.shadow-lg { box-shadow:none!important; }
+.bg-blue-50 { background:var(--tb-accent-soft)!important; }
+.border-blue-100 { border-color:rgba(125,211,252,.32)!important; }
+.text-blue-700,.text-blue-800 { color:var(--tb-accent)!important; }
+.shrink-0.border-t { background:var(--tb-surface-2)!important; border-top:1px solid var(--tb-border)!important; padding:14px 22px!important; gap:10px!important; }
+.tool-stage { background:transparent!important; }
+#resetViewBtn { background:var(--tb-surface-2)!important; border:1px solid var(--tb-border-strong)!important; color:var(--tb-text)!important; border-radius:0!important; box-shadow:none!important; font-family:var(--tb-mono)!important; font-size:10px!important; }
+/* View split */
+body[data-view="panel"] { display:block!important; background:var(--tb-surface)!important; overflow:hidden!important; }
+body[data-view="panel"] .tool-panel { width:100%!important; height:100vh!important; max-width:none!important; border-right:0!important; }
+body[data-view="panel"] .tool-stage { display:none!important; }
+body[data-view="canvas"] .tool-panel { display:none!important; }
+body[data-view="canvas"] .tool-stage { display:flex!important; width:100vw!important; height:100vh!important; }
+</style>
+</head>
+<body class="bg-gray-100 font-sans h-screen w-screen overflow-hidden flex text-gray-800">
+
+<!-- ===== TOOL PANEL ===== -->
+<div class="tool-panel w-80 bg-white border-r flex flex-col z-10 relative shrink-0">
+  <!-- Header -->
+  <div class="tb-panel-head">
+    <img class="tb-mark-cat" src="../../品牌/logo/mascot-cat.svg" alt="MorphBox 吉祥物" aria-hidden="true">
+    <p class="tb-eyebrow">Generation Tool</p>
+    <h1>矩阵阵列<span class="en">Matrix Array</span></h1>
+    <p class="tb-desc">矢量图形映射为网格、环形、线性阵列，支持多色标渐变与 SVG/PNG 导出。</p>
+  </div>
+
+  <!-- Scrollable -->
+  <div class="flex-1 overflow-y-auto space-y-5">
+
+    <!-- 1. 基础元素 -->
+    <section>
+      <h2>1. 基础元素 (Source)</h2>
+      <!-- Tabs: only 2 now -->
+      <div class="flex w-full mb-4 border border-gray-300 text-sm font-medium">
+        <button id="tabImage" class="tab-btn flex-1 py-1.5 active">素材导入</button>
+        <button id="tabShape" class="tab-btn flex-1 py-1.5 border-l">矢量图形</button>
+      </div>
+
+      <!-- Panel A: Image upload -->
+      <div id="panelImage">
+        <label class="upload-zone" for="fileInput">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style="stroke:var(--tb-accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;">
+            <path d="M12 3v12m0-12 4.5 4.5M12 3 7.5 7.5"/>
+            <path d="M4 15v3.5A2.5 2.5 0 006.5 21h11a2.5 2.5 0 002.5-2.5V15" style="stroke:var(--tb-text-muted);stroke-width:1.6;"/>
+          </svg>
+          <strong>上传本地图片</strong>
+          <span>JPG / PNG / WebP，最大边自动限制到 1400px</span>
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/svg+xml" class="hidden">
+        </label>
+        <div id="fileMeta" class="mt-2 text-xs" style="color:var(--tb-text-faint);font-family:var(--tb-mono);">未选择文件</div>
+        <div class="mt-3 hidden" id="imageScaleWrap">
+          <div class="fl mb-1"><span>图片缩放 <span class="en">(Scale)</span></span><input class="ve" id="val_imgScale" value="1.0" data-range="imgScale"></div>
+          <input type="range" id="imgScale" min="0.1" max="5" step="0.1" value="1" class="w-full">
+        </div>
+      </div>
+
+      <!-- Panel B: Vector shapes -->
+      <div id="panelShape" class="hidden-panel space-y-3">
+        <!-- Shape selector -->
+        <select id="shapeType" class="w-full text-sm p-2">
+          <option value="line">单线条 (Line)</option>
+          <option value="rect">矩形 (Rectangle)</option>
+          <option value="triangle">三角形 (Triangle)</option>
+          <option value="circle">圆形 (Circle)</option>
+          <option value="path">钢笔路径 (Pen Tool)</option>
+        </select>
+
+        <!-- Thickness — hidden for circle -->
+        <div id="thicknessRow">
+          <div class="fl mb-1"><span>图形线宽 <span class="en">(Thickness)</span></span><input class="ve" id="val_strokeW" value="2" data-range="strokeW"></div>
+          <input type="range" id="strokeW" min="0" max="20" value="2" class="w-full">
+        </div>
+
+        <!-- Line params -->
+        <div id="opt_line" class="shape-opt">
+          <div class="fl mb-1"><span>长度</span><input class="ve" id="val_lineL" value="100" data-range="lineL"></div>
+          <input type="range" id="lineL" min="10" max="300" value="100" class="w-full">
+        </div>
+
+        <!-- Rect params -->
+        <div id="opt_rect" class="shape-opt hidden-panel space-y-3">
+          <div>
+            <div class="fl mb-1"><span>宽度</span><input class="ve" id="val_rectW" value="100" data-range="rectW"></div>
+            <input type="range" id="rectW" min="10" max="300" value="100" class="w-full">
+          </div>
+          <div>
+            <div class="fl mb-1"><span>高度</span><input class="ve" id="val_rectH" value="50" data-range="rectH"></div>
+            <input type="range" id="rectH" min="10" max="300" value="50" class="w-full">
+          </div>
+          <div>
+            <div class="fl mb-1"><span>旋转角度 <span class="en">(Rotation)</span></span><input class="ve" id="val_rectRot" value="0°" data-range="rectRot"></div>
+            <input type="range" id="rectRot" min="-180" max="180" value="0" class="w-full">
+          </div>
+        </div>
+
+        <!-- Triangle params -->
+        <div id="opt_triangle" class="shape-opt hidden-panel space-y-3">
+          <div>
+            <div class="fl mb-1"><span>尺寸</span><input class="ve" id="val_triSize" value="60" data-range="triSize"></div>
+            <input type="range" id="triSize" min="10" max="300" value="60" class="w-full">
+          </div>
+          <div>
+            <div class="fl mb-1"><span>旋转角度 <span class="en">(Rotation)</span></span><input class="ve" id="val_triRot" value="0°" data-range="triRot"></div>
+            <input type="range" id="triRot" min="-180" max="180" value="0" class="w-full">
+          </div>
+        </div>
+
+        <!-- Circle params -->
+        <div id="opt_circle" class="shape-opt hidden-panel">
+          <div class="fl mb-1"><span>半径 (px)</span><input class="ve" id="val_circleR" value="40" data-range="circleR"></div>
+          <input type="range" id="circleR" min="2" max="100" value="40" class="w-full">
+        </div>
+
+        <!-- Path params -->
+        <div id="opt_path" class="shape-opt hidden-panel space-y-2">
+          <div class="p-3 text-xs" style="background:var(--tb-accent-soft);border-left:2px solid var(--tb-accent);color:var(--tb-text);">在右侧画布上点击以绘制路径节点。</div>
+          <label class="flex items-center gap-2 text-sm cursor-pointer" style="color:var(--tb-text);">
+            <input id="closePath" type="checkbox"> 闭合路径
+          </label>
+          <button id="clearPathBtn" class="w-full py-1.5 text-xs" style="background:var(--tb-surface-hover);color:var(--tb-danger);border:1px solid var(--tb-border-strong);">清除路径</button>
+        </div>
+
+        <!-- Per-shape appearance toggle -->
+        <!-- Mode toggle (shared with Section 3, synced) -->
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--tb-border);">
+          <div class="mode-toggle" id="modeToggle1">
+            <button class="mode-btn active" data-mode="single">单个图形</button>
+            <button class="mode-btn" data-mode="array">整体矩阵</button>
+          </div>
+          <!-- Per-shape color panel — visible when mode=single -->
+          <div id="perShapePanel" class="space-y-3">
+            <!-- Fill mode -->
+            <select id="psFillMode" class="w-full text-sm p-2">
+              <option value="solid">纯色 (Solid)</option>
+              <option value="linear">线性渐变 (Linear Gradient)</option>
+              <option value="radial">径向渐变 (Radial Gradient)</option>
+              <option value="square">方形区域渐变 (Square Gradient)</option>
+            </select>
+            <!-- Solid fill -->
+            <div id="psSolidPanel" class="color-block2">
+              <div class="color-row2">
+                <div class="color-swatch" id="psFillSwatch" style="background:#3b82f6;" data-target="psFillColor" data-alpha="psFillAlpha"></div>
+                <input type="text" class="hex-input" id="psFillHex" value="3B82F6" maxlength="6" placeholder="HEX">
+                <div style="flex:1;height:22px;border-radius:0;" id="psFillPreview"></div>
+              </div>
+              <div class="alpha-row">
+                <span class="alpha-label">A</span>
+                <input type="range" id="psFillAlpha" min="0" max="100" value="100" style="flex:1;">
+                <span class="alpha-val" id="val_psFillAlpha">100</span>
+              </div>
+            </div>
+            <!-- Gradient fill for per-shape (simplified 2-stop) -->
+            <div id="psGradPanel" class="hidden-panel">
+              <div class="grad-bar-wrap"><div class="grad-bar-track" id="psGradTrack"></div></div>
+              <div class="stops-header"><span class="stops-title">Stops</span><button class="add-stop-btn" id="psAddStop">+</button></div>
+              <div id="psStopsList"></div>
+              <div id="psAngleWrap" style="margin-top:8px;">
+                <div class="fl mb-1"><span>渐变角度</span><input class="ve" id="val_psGradAngle" value="90°" data-range="psGradAngle"></div>
+                <input type="range" id="psGradAngle" min="0" max="360" value="90" class="w-full">
+              </div>
+            </div>
+            <!-- Stroke -->
+            <div style="padding-top:10px;border-top:1px solid var(--tb-border);">
+              <div class="stroke-toggle-row mb-2">
+                <input type="checkbox" id="psStrokeEnable">
+                <label for="psStrokeEnable">描边</label>
+              </div>
+              <div id="psStrokeDetail" class="hidden-panel color-block2">
+                <div class="color-row2">
+                  <div class="color-swatch" id="psStrokeSwatch" style="background:#000;" data-target="psStrokeColor" data-alpha="psStrokeAlpha"></div>
+                  <input type="text" class="hex-input" id="psStrokeHex" value="000000" maxlength="6">
+                  <div class="fl" style="flex:1;margin:0;gap:4px;align-items:center;">
+                    <span style="font-size:11px;color:var(--tb-text-muted);">线宽</span>
+                    <input class="ve" id="val_psStrokeW" value="1" style="width:34px;">
+                  </div>
+                </div>
+                <div class="alpha-row">
+                  <span class="alpha-label">A</span>
+                  <input type="range" id="psStrokeAlpha" min="0" max="100" value="100" style="flex:1;">
+                  <span class="alpha-val" id="val_psStrokeAlpha">100</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 阵列规则 -->
+    <section>
+      <h2>2. 阵列规则 (Array)</h2>
+      <select id="arrayType" class="w-full text-sm p-2 mb-4">
+        <option value="none">无阵列 (None)</option>
+        <option value="grid" selected>网格阵列 (Grid)</option>
+        <option value="x">X 方向阵列</option>
+        <option value="y">Y 方向阵列</option>
+        <option value="custom">自定义方向</option>
+        <option value="radial">环形阵列 (Radial)</option>
+      </select>
+
+      <!-- Grid -->
+      <div id="param_grid" class="array-param space-y-3">
+        <div class="flex gap-4">
+          <div class="flex-1">
+            <div class="fl mb-1"><span>列间距 X</span><input class="ve" id="val_gridSX" value="60" data-range="gridSX"></div>
+            <input type="range" id="gridSX" min="10" max="200" value="60" class="w-full">
+          </div>
+          <div class="flex-1">
+            <div class="fl mb-1"><span>行间距 Y</span><input class="ve" id="val_gridSY" value="60" data-range="gridSY"></div>
+            <input type="range" id="gridSY" min="10" max="200" value="60" class="w-full">
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <div class="flex-1">
+            <div class="fl mb-1"><span>列数 X</span><input class="ve" id="val_gridCX" value="5" data-range="gridCX"></div>
+            <input type="range" id="gridCX" min="1" max="50" value="5" class="w-full">
+          </div>
+          <div class="flex-1">
+            <div class="fl mb-1"><span>行数 Y</span><input class="ve" id="val_gridCY" value="5" data-range="gridCY"></div>
+            <input type="range" id="gridCY" min="1" max="50" value="5" class="w-full">
+          </div>
+        </div>
+      </div>
+
+      <!-- Linear -->
+      <div id="param_linear" class="array-param hidden-panel space-y-3">
+        <div>
+          <div class="fl mb-1"><span>间距</span><input class="ve" id="val_linS" value="50" data-range="linS"></div>
+          <input type="range" id="linS" min="10" max="200" value="50" class="w-full">
+        </div>
+        <div>
+          <div class="fl mb-1"><span>数量</span><input class="ve" id="val_linC" value="5" data-range="linC"></div>
+          <input type="range" id="linC" min="1" max="50" value="5" class="w-full">
+        </div>
+        <div id="param_linear_angle" class="hidden-panel">
+          <div class="fl mb-1"><span>方向角度</span><input class="ve" id="val_linA" value="45°" data-range="linA"></div>
+          <input type="range" id="linA" min="-180" max="180" value="45" class="w-full">
+        </div>
+      </div>
+
+      <!-- Radial -->
+      <div id="param_radial" class="array-param hidden-panel space-y-3">
+        <div>
+          <div class="fl mb-1"><span>半径 (Radius)</span><input class="ve" id="val_radR" value="100" data-range="radR"></div>
+          <input type="range" id="radR" min="0" max="500" value="100" class="w-full">
+        </div>
+        <div>
+          <div class="fl mb-1"><span>数量 (Count)</span><input class="ve" id="val_radC" value="8" data-range="radC"></div>
+          <input type="range" id="radC" min="2" max="60" value="8" class="w-full">
+        </div>
+        <label class="flex items-center gap-2 text-sm cursor-pointer" style="color:var(--tb-text);padding-top:4px;">
+          <input id="radialRotate" type="checkbox" checked> 图形跟随中心自转
+        </label>
+      </div>
+    </section>
+
+    <!-- 3. 颜色与外观 -->
+    <section>
+      <h2>3. 颜色与外观</h2>
+      <label id="imageColorizeRow" class="hidden-panel flex items-center gap-2 text-sm cursor-pointer mb-3" style="color:var(--tb-text);">
+        <input id="imageColorize" type="checkbox"> 修改色彩
+      </label>
+      <div id="colorEditorWrap">
+      <!-- Mode toggle (mirrors Section 1, synced) -->
+      <div class="mode-toggle" id="modeToggle2">
+        <button class="mode-btn" data-mode="single">单个图形</button>
+        <button class="mode-btn active" data-mode="array">整体矩阵</button>
+      </div>
+      <div id="imagePerShapeMount"></div>
+      <!-- Array fill — visible when mode=array -->
+      <div id="fillControls" class="space-y-4">
+        <select id="fillMode" class="w-full text-sm p-2">
+          <option value="solid">纯色 (Solid)</option>
+          <option value="linear">线性渐变 (Linear Gradient)</option>
+          <option value="radial">径向渐变 (Radial Gradient)</option>
+          <option value="square">方形区域渐变 (Square Gradient)</option>
+        </select>
+
+        <!-- Solid -->
+        <div id="solidColorPanel" class="color-block2">
+          <div class="color-row2">
+            <div class="color-swatch" id="fillSwatch" style="background:#3b82f6;" data-target="fillColor" data-alpha="fillAlpha"></div>
+            <input type="text" class="hex-input" id="fillHex" value="3B82F6" maxlength="6" placeholder="HEX">
+            <div style="flex:1;height:22px;" id="fillPreview"></div>
+          </div>
+          <div class="alpha-row">
+            <span class="alpha-label">A</span>
+            <input type="range" id="fillAlpha" min="0" max="100" value="100" style="flex:1;">
+            <span class="alpha-val" id="val_fillAlpha">100</span>
+          </div>
+        </div>
+
+        <!-- Gradient -->
+        <div id="gradientColorPanel" class="hidden-panel">
+          <div class="grad-toolbar">
+            <button class="grad-tool-btn" id="gradReverseBtn" title="反转">⇄</button>
+            <div id="gradAngleWrap" style="flex:1;display:flex;align-items:center;gap:6px;">
+              <span style="font-size:10px;font-family:var(--tb-mono);color:var(--tb-text-faint);white-space:nowrap;">角度</span>
+              <input type="range" id="gradAngle" min="0" max="360" value="90" style="flex:1;">
+              <input class="ve" id="val_gradA" value="90°" data-range="gradAngle" style="width:36px;">
+            </div>
+          </div>
+          <div class="grad-bar-wrap" id="gradBar">
+            <div class="grad-bar-track" id="gradBarTrack"></div>
+          </div>
+          <div class="stops-header">
+            <span class="stops-title">Stops</span>
+            <button class="add-stop-btn" id="addStopBtn">+</button>
+          </div>
+          <div id="stopsList"></div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+  </div><!-- /scrollable -->
+
+</div>
+
+<!-- ===== CANVAS AREA ===== -->
+<div class="tool-stage flex-1 relative flex items-center justify-center checkerboard overflow-hidden" id="canvasContainer">
+  <!-- 调色盘按钮 -->
+  <div style="position:absolute;top:12px;right:12px;z-index:20;display:flex;align-items:center;gap:6px;">
+    <label id="boardColorLabel" title="更改画板背景色" style="width:30px;height:30px;border-radius:4px;cursor:pointer;background:rgba(30,30,30,0.75);border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.4);position:relative;backdrop-filter:blur(4px);transition:border-color .15s;">
+      <input type="color" id="boardColorPicker" value="#000000" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none;flex-shrink:0;">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01a1.49 1.49 0 0 1-.36-.99c0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z" stroke="rgba(255,255,255,0.75)" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="6.5"  cy="11.5" r="1.25" fill="rgba(255,255,255,0.75)"/>
+        <circle cx="9"    cy="7.5"  r="1.25" fill="rgba(255,255,255,0.75)"/>
+        <circle cx="14.5" cy="7"   r="1.25" fill="rgba(255,255,255,0.75)"/>
+        <circle cx="17.5" cy="10"  r="1.25" fill="rgba(255,255,255,0.75)"/>
+      </svg>
+    </label>
+    <button id="boardColorClear" title="恢复棋盘格" style="display:none;width:24px;height:24px;border-radius:4px;background:rgba(30,30,30,0.75);color:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.18);cursor:pointer;font-size:14px;line-height:1;backdrop-filter:blur(4px);">×</button>
+  </div>
+  <svg id="svgCanvas" viewBox="-500 -500 1000 1000" class="w-full h-full cursor-grab" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="baseShape"></g>
+      <linearGradient id="fillLinear" x1="0%" y1="0%" x2="100%" y2="0%"></linearGradient>
+      <radialGradient id="fillRadial" cx="50%" cy="50%" r="50%"></radialGradient>
+      <linearGradient id="psLinear" x1="0%" y1="0%" x2="100%" y2="0%"></linearGradient>
+      <radialGradient id="psRadial" cx="50%" cy="50%" r="50%"></radialGradient>
+      <filter id="imageLumaFilter" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="
+          .299 .587 .114 0 0
+          .299 .587 .114 0 0
+          .299 .587 .114 0 0
+          0 0 0 1 0"/>
+      </filter>
+      <mask id="imageAlphaMask" maskUnits="userSpaceOnUse" mask-type="alpha" style="mask-type:alpha;">
+        <image id="imageAlphaSource"></image>
+      </mask>
+      <g id="imageAlphaUnit"><image id="imageArrayAlphaSource"></image></g>
+      <mask id="arrayImageAlphaMask" maskUnits="userSpaceOnUse" mask-type="alpha" style="mask-type:alpha;">
+        <g id="arrayImageAlphaMaskContent"></g>
+      </mask>
+    </defs>
+    <g id="gridHelper" class="pointer-events-none opacity-20" stroke="#fff" stroke-width="0.5">
+      <line x1="-10000" y1="0" x2="10000" y2="0"/>
+      <line x1="0" y1="-10000" x2="0" y2="10000"/>
+      <circle cx="0" cy="0" r="3" fill="#ef4444" stroke="none"/>
+    </g>
+    <g id="arrayContainer"></g>
+    <path id="tempPath" fill="none" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5,5" class="pointer-events-none"/>
+    <!-- 渐变方向线（可拖拽，控制方向和范围） -->
+    <g id="gradLineGroup" style="display:none;">
+      <line id="gradLineShaft" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" stroke-dasharray="8,5" pointer-events="none"/>
+      <!-- 起点手柄 -->
+      <circle id="gradHandleA" r="10" fill="white" fill-opacity="0.9" stroke="rgba(0,0,0,0.35)" stroke-width="1.5" cursor="move" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))"/>
+      <circle id="gradHandleA_inner" r="4" fill="#3b82f6" pointer-events="none"/>
+      <!-- 终点手柄 -->
+      <rect id="gradHandleB" width="18" height="18" fill="white" fill-opacity="0.9" stroke="rgba(0,0,0,0.35)" stroke-width="1.5" cursor="move" rx="2" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.5));transform-origin:center;"/>
+      <rect id="gradHandleB_inner" width="8" height="8" fill="#93c5fd" pointer-events="none" rx="1"/>
+    </g>
+  </svg>
+</div>
+
+<!-- ===== CUSTOM COLOR PICKER POPUP ===== -->
+<div id="cpPopup">
+  <canvas id="cpCanvas" width="220" height="150"></canvas>
+  <div style="margin-top:8px;position:relative;" id="cpHueWrap">
+    <canvas id="cpHueBar" width="220" height="14"></canvas>
+    <div id="cpHueThumb" style="position:absolute;top:-3px;width:8px;height:20px;background:transparent;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none;transform:translateX(-50%);left:0%;"></div>
+  </div>
+  <div class="cp-inputs">
+    <div class="cp-swatch-preview" id="cpSwatchPreview"></div>
+    <div style="flex:1;">
+      <input type="text" class="cp-hex-in w-full" id="cpHexIn" maxlength="6" placeholder="HEX">
+      <div class="cp-rgb-row mt-1">
+        <div style="flex:1;text-align:center;">
+          <input type="number" class="cp-rgb-in w-full" id="cpR" min="0" max="255" value="59">
+          <div class="cp-rgb-label">R</div>
+        </div>
+        <div style="flex:1;text-align:center;">
+          <input type="number" class="cp-rgb-in w-full" id="cpG" min="0" max="255" value="130">
+          <div class="cp-rgb-label">G</div>
+        </div>
+        <div style="flex:1;text-align:center;">
+          <input type="number" class="cp-rgb-in w-full" id="cpB" min="0" max="255" value="246">
+          <div class="cp-rgb-label">B</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const svgNS = "http://www.w3.org/2000/svg";
+const svgCanvas = document.getElementById('svgCanvas');
+const baseShapeGroup = document.getElementById('baseShape');
+const arrayContainer  = document.getElementById('arrayContainer');
+const arrayImageAlphaMaskContent = document.getElementById('arrayImageAlphaMaskContent');
+
+// ===================================================
+// STATE
+// ===================================================
+const state = {
+  mode: 'image',
+  imgSrc: null, imgScale: 1.0, imageColorize: false,
+  shapeType: 'line',
+  strokeW: 2,
+  lineL: 100,
+  rectW: 100, rectH: 50, rectRot: 0,
+  triSize: 60, triRot: 0,
+  circleR: 40,
+  closePath: false, pathNodes: [],
+  // Per-shape
+  perShapeEnable: false,
+  psFillMode: 'solid',
+  psFillColor: '#3b82f6', psFillAlpha: 100,
+  psGradStops: [{pos:0,color:'#3b82f6',opacity:100},{pos:100,color:'#93c5fd',opacity:100}],
+  psGradAngle: 90, psGradCycle: false, psSelectedStop: 0,
+  psStrokeEnable: false, psStrokeColor: '#000000', psStrokeAlpha: 100, psStrokeW: 1,
+  // Array
+  arrayType: 'grid',
+  gridSX:60,gridSY:60,gridCX:5,gridCY:5,
+  linS:50,linC:5,linA:45,
+  radR:100,radC:8,radialRotate:true,
+  // Array-level fill
+  fillMode: 'solid',
+  fillColor: '#3b82f6', fillAlpha: 100,
+  gradStops: [{pos:0,color:'#3b82f6',opacity:100},{pos:100,color:'#93c5fd',opacity:100}],
+  gradAngle: 90, gradCycle: false, selectedStop: 0,
+  // 渐变方向线手柄（SVG 用户坐标）
+  gradA: {x: -250, y: 0},  // 起点
+  gradB: {x:  250, y: 0}   // 终点
+};
+
+// ===================================================
+// HELPERS
+// ===================================================
+function alphaToHex(a){ return Math.round(a/100*255).toString(16).padStart(2,'0'); }
+function hexWithAlpha(hex,a){ return hex+alphaToHex(a); }
+function parseHex(h){ h=h.replace('#','').trim(); if(h.length===3)h=h.split('').map(c=>c+c).join(''); return h.length===6?'#'+h:null; }
+function hexToRgb(hex){ const r=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex); return r?{r:parseInt(r[1],16),g:parseInt(r[2],16),b:parseInt(r[3],16)}:{r:0,g:0,b:0}; }
+function rgbToHex(r,g,b){ return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join(''); }
+
+// ===================================================
+// RANGE + EDITABLE NUMBER
+// ===================================================
+function bindRange(id,stateKey,suffix=''){
+  const inp=document.getElementById(id), ve=document.getElementById('val_'+id);
+  if(!inp)return;
+  inp.addEventListener('input',e=>{ let v=parseFloat(e.target.value); state[stateKey]=v; if(ve)ve.value=v+suffix; updateRender(); });
+  if(ve){
+    ve.addEventListener('change',e=>{
+      let v=parseFloat(e.target.value); if(isNaN(v))v=state[stateKey];
+      v=Math.min(parseFloat(inp.max),Math.max(parseFloat(inp.min),v));
+      state[stateKey]=v; inp.value=v; ve.value=v+suffix; updateRender();
+    });
+    ve.addEventListener('keydown',e=>{ if(e.key==='Enter')ve.blur(); if(e.key==='Escape'){ve.value=state[stateKey]+suffix;ve.blur();} });
+    ve.addEventListener('focus',e=>{ ve.value=state[stateKey]; ve.select(); });
+  }
+}
+['imgScale','strokeW','lineL','rectW','rectH','rectRot','triSize','triRot','circleR',
+ 'gridSX','gridSY','gridCX','gridCY','linS','linC','radR','radC'].forEach(k=>bindRange(k,k));
+bindRange('linA','linA','°');
+bindRange('gradAngle','gradAngle','°');
+bindRange('psGradAngle','psGradAngle','°');
+
+// ===================================================
+// CUSTOM COLOR PICKER
+// ===================================================
+let cpTarget = null; // {stateKey, alphaKey, swatchId, hexId, previewId, onUpdate}
+let cpH=210,cpS=0.6,cpV=0.96;
+const cpPopup = document.getElementById('cpPopup');
+const cpCv = document.getElementById('cpCanvas');
+const cpHueBar = document.getElementById('cpHueBar');
+const cpHueThumb = document.getElementById('cpHueThumb');
+const cpSwatchPrev = document.getElementById('cpSwatchPreview');
+
+function hsvToRgb(h,s,v){
+  let r,g,b,i=Math.floor(h/60),f=h/60-i,p=v*(1-s),q=v*(1-f*s),t=v*(1-( 1-f)*s);
+  switch(i%6){ case 0:r=v,g=t,b=p;break;case 1:r=q,g=v,b=p;break;case 2:r=p,g=v,b=t;break;
+    case 3:r=p,g=q,b=v;break;case 4:r=t,g=p,b=v;break;case 5:r=v,g=p,b=q;break; }
+  return{r:Math.round(r*255),g:Math.round(g*255),b:Math.round(b*255)};
+}
+function rgbToHsv(r,g,b){
+  r/=255;g/=255;b/=255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  let h,s=max===0?0:d/max,v=max;
+  if(max===min){h=0;}
+  else{ switch(max){ case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;case b:h=(r-g)/d+4;break;} h*=60; }
+  return{h,s,v};
+}
+
+function drawCpCanvas(){
+  const ctx=cpCv.getContext('2d'),w=cpCv.width,h=cpCv.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle=`hsl(${cpH},100%,50%)`;ctx.fillRect(0,0,w,h);
+  const gW=ctx.createLinearGradient(0,0,w,0);gW.addColorStop(0,'rgba(255,255,255,1)');gW.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gW;ctx.fillRect(0,0,w,h);
+  const gB=ctx.createLinearGradient(0,0,0,h);gB.addColorStop(0,'rgba(0,0,0,0)');gB.addColorStop(1,'rgba(0,0,0,1)');ctx.fillStyle=gB;ctx.fillRect(0,0,w,h);
+  // cursor
+  const cx=cpS*w,cy=(1-cpV)*h;
+  ctx.beginPath();ctx.arc(cx,cy,6,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=1;ctx.stroke();
+}
+function drawHueBar(){
+  const ctx=cpHueBar.getContext('2d'),w=cpHueBar.width,h=cpHueBar.height;
+  const g=ctx.createLinearGradient(0,0,w,0);
+  for(let i=0;i<=12;i++) g.addColorStop(i/12,`hsl(${i*30},100%,50%)`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+}
+function cpUpdateFromHSV(){
+  const rgb=hsvToRgb(cpH,cpS,cpV),hex=rgbToHex(rgb.r,rgb.g,rgb.b);
+  document.getElementById('cpR').value=rgb.r;document.getElementById('cpG').value=rgb.g;document.getElementById('cpB').value=rgb.b;
+  document.getElementById('cpHexIn').value=hex.replace('#','').toUpperCase();
+  cpSwatchPrev.style.background=hex;
+  drawCpCanvas();
+  cpHueThumb.style.left=(cpH/360*100)+'%';
+  if(cpTarget){
+    state[cpTarget.stateKey]=hex;
+    syncSwatchUI(cpTarget);
+    updateRender();
+  }
+}
+function syncSwatchUI(t){
+  const sw=document.getElementById(t.swatchId);if(sw)sw.style.background=state[t.stateKey];
+  const hx=document.getElementById(t.hexId);if(hx)hx.value=state[t.stateKey].replace('#','').toUpperCase();
+  if(t.previewId){ const pv=document.getElementById(t.previewId); if(pv)pv.style.background=hexWithAlpha(state[t.stateKey],state[t.alphaKey]||100); }
+}
+function cpPickFromCanvas(e){
+  const rect=cpCv.getBoundingClientRect();
+  cpS=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  cpV=Math.max(0,Math.min(1,1-(e.clientY-rect.top)/rect.height));
+  cpUpdateFromHSV();
+}
+function cpPickHue(e){
+  const rect=cpHueBar.getBoundingClientRect();
+  cpH=Math.max(0,Math.min(360,(e.clientX-rect.left)/rect.width*360));
+  drawCpCanvas(); cpUpdateFromHSV();
+}
+// Drag on canvas
+let cpDragCanvas=false,cpDragHue=false;
+cpCv.addEventListener('mousedown',e=>{cpDragCanvas=true;cpPickFromCanvas(e);});
+cpHueBar.addEventListener('mousedown',e=>{cpDragHue=true;cpPickHue(e);});
+window.addEventListener('mousemove',e=>{
+  if(cpDragCanvas)cpPickFromCanvas(e);
+  if(cpDragHue)cpPickHue(e);
+});
+window.addEventListener('mouseup',()=>{cpDragCanvas=false;cpDragHue=false;});
+
+// Open/close
+function openColorPicker(target,swatchEl){
+  cpTarget=target;
+  const hex=state[target.stateKey];
+  const rgb=hexToRgb(hex);
+  const hsv=rgbToHsv(rgb.r,rgb.g,rgb.b);
+  cpH=hsv.h;cpS=hsv.s;cpV=hsv.v;
+  drawHueBar();drawCpCanvas();cpUpdateFromHSV();
+  // Position near swatch
+  const rect=swatchEl.getBoundingClientRect();
+  let left=rect.right+8,top=rect.top;
+  const pw=cpPopup.offsetWidth||250,ph=cpPopup.offsetHeight||260;
+  if(left+pw>window.innerWidth-10) left=rect.left-pw-8;
+  if(top+ph>window.innerHeight-10) top=window.innerHeight-ph-10;
+  cpPopup.style.left=left+'px'; cpPopup.style.top=top+'px';
+  cpPopup.classList.add('open');
+}
+document.addEventListener('mousedown',e=>{
+  if(!cpPopup.contains(e.target)&&!e.target.classList.contains('color-swatch')&&!e.target.classList.contains('stop-swatch')) cpPopup.classList.remove('open');
+});
+
+// Hex / RGB inputs in picker
+document.getElementById('cpHexIn').addEventListener('change',e=>{
+  const p=parseHex(e.target.value);if(!p)return;
+  const rgb=hexToRgb(p),hsv=rgbToHsv(rgb.r,rgb.g,rgb.b);
+  cpH=hsv.h;cpS=hsv.s;cpV=hsv.v;cpUpdateFromHSV();
+});
+['cpR','cpG','cpB'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{
+  const r=+document.getElementById('cpR').value,g=+document.getElementById('cpG').value,b=+document.getElementById('cpB').value;
+  const hsv=rgbToHsv(r,g,b);cpH=hsv.h;cpS=hsv.s;cpV=hsv.v;cpUpdateFromHSV();
+}));
+
+// Swatch click handler
+document.addEventListener('click',e=>{
+  const sw=e.target.closest('.color-swatch, .stop-swatch');
+  if(!sw)return;
+  const sk=sw.dataset.target,ak=sw.dataset.alpha,hx=sw.dataset.hex,pv=sw.dataset.preview;
+  openColorPicker({stateKey:sk,alphaKey:ak,swatchId:sw.id,hexId:sw.dataset.hexId||hx,previewId:pv},sw);
+});
+
+// Hex input beside swatch
+function bindHexInput(hexInputId,swatchId,stateKey,previewId,alphaKey){
+  const inp=document.getElementById(hexInputId); if(!inp)return;
+  inp.addEventListener('change',e=>{
+    const p=parseHex(e.target.value); if(!p){e.target.value=state[stateKey].replace('#','').toUpperCase();return;}
+    state[stateKey]=p;
+    const sw=document.getElementById(swatchId); if(sw)sw.style.background=p;
+    inp.value=p.replace('#','').toUpperCase();
+    if(previewId){const pv=document.getElementById(previewId);if(pv)pv.style.background=hexWithAlpha(p,state[alphaKey]||100);}
+    updateRender();
+  });
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();});
+}
+// Setup swatch data attributes for hex sync
+function setupSwatch(swatchId,hexId,stateKey,previewId,alphaKey){
+  const sw=document.getElementById(swatchId); if(!sw)return;
+  sw.id=swatchId; sw.dataset.target=stateKey; sw.dataset.alpha=alphaKey||'';
+  sw.dataset.hexId=hexId; sw.dataset.preview=previewId||'';
+  bindHexInput(hexId,swatchId,stateKey,previewId,alphaKey);
+}
+setupSwatch('fillSwatch','fillHex','fillColor','fillPreview','fillAlpha');
+setupSwatch('psFillSwatch','psFillHex','psFillColor','psFillPreview','psFillAlpha');
+setupSwatch('psStrokeSwatch','psStrokeHex','psStrokeColor',null,'psStrokeAlpha');
+
+// Alpha sliders
+function bindAlpha(id,stateKey,previewId,colorKey){
+  const inp=document.getElementById(id),ve=document.getElementById('val_'+id); if(!inp)return;
+  inp.addEventListener('input',e=>{
+    state[stateKey]=+e.target.value; if(ve)ve.textContent=e.target.value;
+    if(previewId&&colorKey){const pv=document.getElementById(previewId);if(pv)pv.style.background=hexWithAlpha(state[colorKey],state[stateKey]);}
+    updateRender();
+  });
+}
+bindAlpha('fillAlpha','fillAlpha','fillPreview','fillColor');
+bindAlpha('psFillAlpha','psFillAlpha','psFillPreview','psFillColor');
+bindAlpha('psStrokeAlpha','psStrokeAlpha',null,'psStrokeColor');
+
+// ===================================================
+// GRADIENT STOPS (shared factory)
+// ===================================================
+function makeGradSystem(opts){
+  // opts: {stopsKey,selectedKey,trackId,listId,addBtnId,linGradId,radGradId,angleKey}
+  function getStops(){ return state[opts.stopsKey]; }
+  function renderGrad(){
+    const stops=getStops();
+    const gs=stops.map(s=>`${s.color}${alphaToHex(s.opacity)} ${s.pos}%`).join(',');
+    const track=document.getElementById(opts.trackId);
+    if(track) track.style.background=`linear-gradient(to right,${gs})`;
+    ['linearGradient','radialGradient'].forEach((tag,ti)=>{
+      const id=ti===0?opts.linGradId:opts.radGradId;
+      const el=document.getElementById(id); if(!el)return;
+      while(el.lastChild)el.removeChild(el.lastChild);
+      stops.forEach(s=>{
+        const stop=document.createElementNS(svgNS,'stop');
+        stop.setAttribute('offset',s.pos+'%'); stop.setAttribute('stop-color',s.color); stop.setAttribute('stop-opacity',s.opacity/100);
+        el.appendChild(stop);
+      });
+    });
+    renderHandles(); renderList();
+  }
+  function renderHandles(){
+    const bar=document.getElementById(opts.trackId)?.parentElement; if(!bar)return;
+    bar.querySelectorAll('.grad-handle').forEach(h=>h.remove());
+    getStops().forEach((s,i)=>{
+      const h=document.createElement('div');
+      h.className='grad-handle'+(state[opts.selectedKey]===i?' selected':'');
+      h.style.left=s.pos+'%';
+      const t=document.createElement('div'); t.className='grad-handle-thumb'; t.style.background=s.color;
+      h.appendChild(t);
+      h.addEventListener('mousedown',e=>{e.stopPropagation();startDrag(e,i);});
+      h.addEventListener('click',e=>{e.stopPropagation();state[opts.selectedKey]=i;renderGrad();});
+      bar.appendChild(h);
+    });
+  }
+  function startDrag(e,idx){
+    e.preventDefault();
+    const track=document.getElementById(opts.trackId);
+    if(!track)return;
+    const rect=track.getBoundingClientRect();
+    state[opts.selectedKey]=idx;
+    function mv(ev){
+      let pos=Math.round(((ev.clientX-rect.left)/rect.width)*100);
+      pos=Math.max(0,Math.min(100,pos));
+      getStops()[idx].pos=pos;
+      getStops().sort((a,b)=>a.pos-b.pos);
+      renderGrad(); updateRender();
+    }
+    function up(){window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);}
+    window.addEventListener('mousemove',mv); window.addEventListener('mouseup',up);
+  }
+  function renderList(){
+    const list=document.getElementById(opts.listId); if(!list)return;
+    list.innerHTML='';
+    getStops().forEach((s,i)=>{
+      const row=document.createElement('div'); row.className='stop-row';
+      const canDel=getStops().length>2;
+      row.innerHTML=`
+        <input type="number" class="stop-pos-inp" value="${s.pos}" min="0" max="100" data-i="${i}">
+        <span class="stop-pct">%</span>
+        <div class="stop-swatch" id="ss_${opts.listId}_${i}" data-target="" style="background:${s.color}"></div>
+        <input type="text" class="stop-hex-inp" value="${s.color.replace('#','').toUpperCase()}" maxlength="6" data-i="${i}">
+        <input type="number" class="stop-op-inp" value="${s.opacity}" min="0" max="100" data-i="${i}">
+        <span class="stop-pct">%</span>
+        ${canDel?`<button class="stop-del" data-i="${i}" title="删除">−</button>`:'<span style="width:18px;flex-shrink:0;"></span>'}
+      `;
+      list.appendChild(row);
+    });
+    // Bind
+    list.querySelectorAll('.stop-pos-inp').forEach(inp=>inp.addEventListener('input',e=>{
+      const i=+e.target.dataset.i; getStops()[i].pos=Math.max(0,Math.min(100,+e.target.value||0));
+      getStops().sort((a,b)=>a.pos-b.pos); renderGrad(); updateRender();
+    }));
+    list.querySelectorAll('.stop-swatch').forEach((sw,i)=>{
+      sw.addEventListener('click',e=>{
+        e.stopPropagation();
+        openColorPicker({
+          stateKey: '__stopColor__',
+          alphaKey: '__stopOpacity__',
+          swatchId: sw.id,
+          hexId: null,
+          previewId: null,
+          onStopUpdate: (hex)=>{
+            getStops()[i].color=hex;
+            sw.style.background=hex;
+            const hexInp=sw.parentElement.querySelector('.stop-hex-inp');
+            if(hexInp)hexInp.value=hex.replace('#','').toUpperCase();
+            renderGrad(); updateRender();
+          }
+        }, sw);
+        cpTarget.__stopCallback = (hex)=>{
+          getStops()[i].color=hex;
+          sw.style.background=hex;
+          const hexInp=sw.parentElement.querySelector('.stop-hex-inp');
+          if(hexInp)hexInp.value=hex.replace('#','').toUpperCase();
+          renderGrad(); updateRender();
+        };
+      });
+    });
+    list.querySelectorAll('.stop-hex-inp').forEach(inp=>inp.addEventListener('change',e=>{
+      const i=+e.target.dataset.i,p=parseHex(e.target.value);
+      if(p){getStops()[i].color=p; const sw=list.querySelectorAll('.stop-swatch')[i];if(sw)sw.style.background=p; renderGrad(); updateRender();}
+      else e.target.value=getStops()[i].color.replace('#','').toUpperCase();
+    }));
+    list.querySelectorAll('.stop-op-inp').forEach(inp=>inp.addEventListener('input',e=>{
+      const i=+e.target.dataset.i; getStops()[i].opacity=Math.max(0,Math.min(100,+e.target.value||0));
+      renderGrad(); updateRender();
+    }));
+    list.querySelectorAll('.stop-del').forEach(btn=>btn.addEventListener('click',e=>{
+      const i=+e.target.dataset.i; getStops().splice(i,1);
+      state[opts.selectedKey]=Math.min(state[opts.selectedKey],getStops().length-1);
+      renderGrad(); updateRender();
+    }));
+  }
+  // Add stop button
+  const addBtn=document.getElementById(opts.addBtnId);
+  if(addBtn) addBtn.addEventListener('click',()=>{
+    const stops=getStops(), last=stops[stops.length-1];
+    stops.push({pos:Math.min(100,last?last.pos+20:50),color:'#ffffff',opacity:100});
+    stops.sort((a,b)=>a.pos-b.pos); renderGrad(); updateRender();
+  });
+  return { renderGrad };
+}
+
+// Patch cpTarget to handle stop callbacks
+const _origCpUpdate = cpUpdateFromHSV.bind({});
+function cpUpdateFromHSV(){
+  const rgb=hsvToRgb(cpH,cpS,cpV),hex=rgbToHex(rgb.r,rgb.g,rgb.b);
+  document.getElementById('cpR').value=rgb.r; document.getElementById('cpG').value=rgb.g; document.getElementById('cpB').value=rgb.b;
+  document.getElementById('cpHexIn').value=hex.replace('#','').toUpperCase();
+  cpSwatchPrev.style.background=hex;
+  drawCpCanvas();
+  cpHueThumb.style.left=(cpH/360*100)+'%';
+  if(cpTarget){
+    if(cpTarget.__stopCallback){ cpTarget.__stopCallback(hex); }
+    else { state[cpTarget.stateKey]=hex; syncSwatchUI(cpTarget); }
+    updateRender();
+  }
+}
+
+// Array-level gradient
+const arrayGrad = makeGradSystem({stopsKey:'gradStops',selectedKey:'selectedStop',trackId:'gradBarTrack',listId:'stopsList',addBtnId:'addStopBtn',linGradId:'fillLinear',radGradId:'fillRadial',angleKey:'gradAngle'});
+// Per-shape gradient
+const psGrad = makeGradSystem({stopsKey:'psGradStops',selectedKey:'psSelectedStop',trackId:'psGradTrack',listId:'psStopsList',addBtnId:'psAddStop',linGradId:'psLinear',radGradId:'psRadial',angleKey:'psGradAngle'});
+
+// Gradient toolbar
+document.getElementById('gradReverseBtn').addEventListener('click',()=>{ state.gradStops=state.gradStops.map(s=>({...s,pos:100-s.pos})).reverse(); arrayGrad.renderGrad(); updateRender(); });
+document.getElementById('gradAngle').addEventListener('input',e=>{state.gradAngle=+e.target.value; document.getElementById('val_gradA').value=e.target.value+'°'; arrayGrad.renderGrad(); updateRender();});
+document.getElementById('val_gradA').addEventListener('change',e=>{ let v=Math.max(0,Math.min(360,+e.target.value||0)); state.gradAngle=v; document.getElementById('gradAngle').value=v; e.target.value=v+'°'; updateRender(); });
+
+// ===================================================
+// MODE TABS
+// ===================================================
+const perShapePanel = document.getElementById('perShapePanel');
+const shapePerShapeMount = perShapePanel?.parentElement;
+const imagePerShapeMount = document.getElementById('imagePerShapeMount');
+function mountPerShapePanel(){
+  const mount = state.mode === 'image' ? imagePerShapeMount : shapePerShapeMount;
+  if(mount && perShapePanel && perShapePanel.parentElement !== mount) mount.appendChild(perShapePanel);
+}
+function syncImageColorControls(){
+  const isUploadedImage = state.mode === 'image' && Boolean(state.imgSrc);
+  document.getElementById('imageColorizeRow').classList.toggle('hidden-panel', !isUploadedImage);
+  document.getElementById('colorEditorWrap').classList.toggle('section-inactive', isUploadedImage && !state.imageColorize);
+}
+function setMode(m){
+  state.mode=m;
+  mountPerShapePanel();
+  syncImageColorControls();
+  ['tabImage','tabShape'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  ['panelImage','panelShape'].forEach(id=>document.getElementById(id).classList.add('hidden-panel'));
+  if(m==='image'){document.getElementById('tabImage').classList.add('active');document.getElementById('panelImage').classList.remove('hidden-panel');}
+  else{document.getElementById('tabShape').classList.add('active');document.getElementById('panelShape').classList.remove('hidden-panel');}
+  updateRender();
+}
+document.getElementById('tabImage').addEventListener('click',()=>setMode('image'));
+document.getElementById('tabShape').addEventListener('click',()=>setMode('shape'));
+
+// ===================================================
+// IMAGE UPLOAD
+// ===================================================
+document.getElementById('fileInput').addEventListener('change',e=>{
+  if(!e.target.files?.[0])return;
+  const r=new FileReader();
+  r.onload=ev=>{state.imgSrc=ev.target.result;document.getElementById('fileMeta').textContent=e.target.files[0].name;document.getElementById('imageScaleWrap').classList.remove('hidden');syncImageColorControls();updateRender();};
+  r.readAsDataURL(e.target.files[0]);
+});
+document.getElementById('imageColorize').addEventListener('change',e=>{
+  state.imageColorize=e.target.checked;
+  syncImageColorControls();
+  updateRender();
+});
+
+// ===================================================
+// SHAPE TYPE
+// ===================================================
+const shapeTypeSelect=document.getElementById('shapeType');
+shapeTypeSelect.addEventListener('change',e=>{
+  state.shapeType=e.target.value;
+  document.querySelectorAll('.shape-opt').forEach(el=>el.classList.add('hidden-panel'));
+  const opt=document.getElementById('opt_'+state.shapeType); if(opt)opt.classList.remove('hidden-panel');
+  document.getElementById('thicknessRow').style.display=state.shapeType==='circle'?'none':'';
+  svgCanvas.classList.toggle('cursor-crosshair',state.shapeType==='path');
+  svgCanvas.classList.toggle('cursor-grab',state.shapeType!=='path');
+  updateRender();
+});
+document.getElementById('closePath').addEventListener('change',e=>{state.closePath=e.target.checked;updateRender();});
+document.getElementById('clearPathBtn').addEventListener('click',()=>{state.pathNodes=[];updateRender();});
+
+// Per-shape appearance
+document.getElementById('perShapeEnable')?.addEventListener('change',e=>{
+  state.perShapeEnable=e.target.checked;
+  document.getElementById('perShapePanel').classList.toggle('hidden-panel',!e.target.checked);
+  updateRender();
+});
+document.getElementById('psFillMode').addEventListener('change',e=>{
+  state.psFillMode=e.target.value;
+  const solid=state.psFillMode==='solid';
+  document.getElementById('psSolidPanel').classList.toggle('hidden-panel',!solid);
+  document.getElementById('psGradPanel').classList.toggle('hidden-panel',solid);
+  document.getElementById('psAngleWrap').classList.toggle('hidden-panel',!['linear','square'].includes(state.psFillMode));
+  updateRender();
+});
+document.getElementById('psStrokeEnable').addEventListener('change',e=>{
+  state.psStrokeEnable=e.target.checked;
+  document.getElementById('psStrokeDetail').classList.toggle('hidden-panel',!e.target.checked);
+  updateRender();
+});
+document.getElementById('val_psStrokeW').addEventListener('change',e=>{
+  let v=parseFloat(e.target.value); if(isNaN(v)||v<0.5)v=0.5; if(v>20)v=20;
+  state.psStrokeW=v; e.target.value=v; updateRender();
+});
+
+// ===================================================
+// ARRAY TYPE
+// ===================================================
+document.getElementById('arrayType').addEventListener('change',e=>{
+  state.arrayType=e.target.value;
+  document.querySelectorAll('.array-param').forEach(el=>el.classList.add('hidden-panel'));
+  if(state.arrayType==='grid')document.getElementById('param_grid').classList.remove('hidden-panel');
+  else if(['x','y','custom'].includes(state.arrayType)){
+    document.getElementById('param_linear').classList.remove('hidden-panel');
+    document.getElementById('param_linear_angle').classList.toggle('hidden-panel',state.arrayType!=='custom');
+  }
+  else if(state.arrayType==='radial')document.getElementById('param_radial').classList.remove('hidden-panel');
+  updateRender();
+});
+document.getElementById('radialRotate').addEventListener('change',e=>{state.radialRotate=e.target.checked;updateRender();});
+
+// ===================================================
+// FILL MODE
+// ===================================================
+document.getElementById('fillMode').addEventListener('change',e=>{
+  state.fillMode=e.target.value;
+  const solid=state.fillMode==='solid';
+  document.getElementById('solidColorPanel').classList.toggle('hidden-panel',!solid);
+  document.getElementById('gradientColorPanel').classList.toggle('hidden-panel',solid);
+  if(!solid)document.getElementById('gradAngleWrap').classList.toggle('hidden-panel',!['linear','square'].includes(state.fillMode));
+  arrayGrad.renderGrad(); updateRender();
+});
+
+// ===================================================
+// CANVAS INTERACTIONS
+// ===================================================
+let view={x:-500,y:-500,w:1000,h:1000},isPanning=false,isDrawing=false,startPanX=0,startPanY=0,startVX=0,startVY=0;
+document.getElementById('resetViewBtn')?.addEventListener('click',()=>{view={x:-500,y:-500,w:1000,h:1000};svgCanvas.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);});
+svgCanvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const f=e.deltaY<0?1/1.1:1.1,rect=svgCanvas.getBoundingClientRect();
+  const mx=view.x+(e.clientX-rect.left)/rect.width*view.w,my=view.y+(e.clientY-rect.top)/rect.height*view.h;
+  const nw=view.w*f,nh=view.h*f; if(nw<50||nw>30000)return;
+  view.x=mx-(e.clientX-rect.left)/rect.width*nw; view.y=my-(e.clientY-rect.top)/rect.height*nh; view.w=nw;view.h=nh;
+  svgCanvas.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
+},{passive:false});
+function getSVGPos(e){const c=svgCanvas.getScreenCTM();return{x:(e.clientX-c.e)/c.a,y:(e.clientY-c.f)/c.d};}
+svgCanvas.addEventListener('mousedown',e=>{
+  if(e.button===0&&state.mode==='shape'&&state.shapeType==='path'){isDrawing=true;state.pathNodes.push(getSVGPos(e));updateRender();}
+  else{isPanning=true;startPanX=e.clientX;startPanY=e.clientY;startVX=view.x;startVY=view.y;}
+});
+window.addEventListener('mousemove',e=>{
+  if(isDrawing&&state.mode==='shape'&&state.shapeType==='path'){
+    const p=getSVGPos(e),last=state.pathNodes[state.pathNodes.length-1];
+    document.getElementById('tempPath').setAttribute('d',`M ${last.x} ${last.y} L ${p.x} ${p.y}`);
+  }else if(isPanning){
+    const rect=svgCanvas.getBoundingClientRect();
+    view.x=startVX-(e.clientX-startPanX)/rect.width*view.w; view.y=startVY-(e.clientY-startPanY)/rect.height*view.h;
+    svgCanvas.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);
+  }
+});
+window.addEventListener('mouseup',()=>{if(isDrawing){isDrawing=false;document.getElementById('tempPath').setAttribute('d','');}isPanning=false;});
+
+// ===================================================
+// RENDER
+// ===================================================
+function computeArrayFill(){
+  if(state.fillMode==='solid') return hexWithAlpha(state.fillColor,state.fillAlpha);
+  if(state.fillMode==='linear'||state.fillMode==='square') return 'url(#fillLinear)';
+  if(state.fillMode==='radial') return 'url(#fillRadial)';
+  return '#ffffff';
+}
+function computePerShapeFill(){
+  if(!state.perShapeEnable) return '#ffffff';
+  if(state.psFillMode==='solid') return hexWithAlpha(state.psFillColor,state.psFillAlpha);
+  if(state.psFillMode==='linear'||state.psFillMode==='square') return 'url(#psLinear)';
+  if(state.psFillMode==='radial') return 'url(#psRadial)';
+  return '#ffffff';
+}
+
+function updateSVGGradient(gradId,angleKey,cycleKey,stopsKey){
+  const grad=document.getElementById(gradId); if(!grad)return;
+  const isArrayGradient=gradId==='fillLinear'||gradId==='fillRadial';
+  if(isArrayGradient)grad.setAttribute('gradientUnits','userSpaceOnUse');
+  else grad.removeAttribute('gradientUnits');
+  if(grad.tagName==='linearGradient'){
+    if(isArrayGradient){
+      grad.setAttribute('x1',state.gradA.x);grad.setAttribute('y1',state.gradA.y);
+      grad.setAttribute('x2',state.gradB.x);grad.setAttribute('y2',state.gradB.y);
+    }else{
+      const ar=(state[angleKey]-90)*Math.PI/180;
+      const x1=50-Math.cos(ar)*50,y1=50-Math.sin(ar)*50,x2=50+Math.cos(ar)*50,y2=50+Math.sin(ar)*50;
+      grad.setAttribute('x1',x1+'%');grad.setAttribute('y1',y1+'%');grad.setAttribute('x2',x2+'%');grad.setAttribute('y2',y2+'%');
+    }
+    grad.setAttribute('spreadMethod',state[cycleKey]?'reflect':'pad');
+  }else if(grad.tagName==='radialGradient'&&isArrayGradient){
+    const cx=(state.gradA.x+state.gradB.x)/2;
+    const cy=(state.gradA.y+state.gradB.y)/2;
+    const r=Math.max(1,Math.hypot(state.gradB.x-state.gradA.x,state.gradB.y-state.gradA.y)/2);
+    grad.setAttribute('cx',cx);grad.setAttribute('cy',cy);grad.setAttribute('r',r);
+  }
+  while(grad.lastChild)grad.removeChild(grad.lastChild);
+  state[stopsKey].forEach(s=>{
+    const stop=document.createElementNS(svgNS,'stop');
+    stop.setAttribute('offset',s.pos+'%');stop.setAttribute('stop-color',s.color);stop.setAttribute('stop-opacity',s.opacity/100);
+    grad.appendChild(stop);
+  });
+}
+
+function updateRender(){
+  baseShapeGroup.innerHTML=''; arrayContainer.innerHTML=''; arrayImageAlphaMaskContent.innerHTML='';
+
+  // Update SVG gradient defs
+  updateSVGGradient('fillLinear','gradAngle','gradCycle','gradStops');
+  updateSVGGradient('fillRadial','gradAngle','gradCycle','gradStops');
+  updateSVGGradient('psLinear','psGradAngle','psGradCycle','psGradStops');
+  updateSVGGradient('psRadial','psGradAngle','psGradCycle','psGradStops');
+
+  const arrayFill=computeArrayFill();
+  arrayContainer.setAttribute('fill',arrayFill);
+
+  // Build base shape
+  let el=null;
+  if(state.mode==='image'&&state.imgSrc){
+    const s=state.imgScale*100;
+    const imageAlphaSource=document.getElementById('imageAlphaSource');
+    const imageArrayAlphaSource=document.getElementById('imageArrayAlphaSource');
+    imageAlphaSource.setAttribute('href',state.imgSrc);
+    imageAlphaSource.setAttribute('width',s*2);imageAlphaSource.setAttribute('height',s*2);
+    imageAlphaSource.setAttribute('x',-s);imageAlphaSource.setAttribute('y',-s);
+    imageArrayAlphaSource.setAttribute('href',state.imgSrc);
+    imageArrayAlphaSource.setAttribute('width',s*2);imageArrayAlphaSource.setAttribute('height',s*2);
+    imageArrayAlphaSource.setAttribute('x',-s);imageArrayAlphaSource.setAttribute('y',-s);
+    const imageMask=document.getElementById('imageAlphaMask');
+    imageMask.setAttribute('x',-s);imageMask.setAttribute('y',-s);
+    imageMask.setAttribute('width',s*2);imageMask.setAttribute('height',s*2);
+
+    if(!state.imageColorize){
+      el=document.createElementNS(svgNS,'image');
+      el.setAttribute('href',state.imgSrc);
+      el.setAttribute('width',s*2);el.setAttribute('height',s*2);
+      el.setAttribute('x',-s);el.setAttribute('y',-s);
+    }else{
+      el=document.createElementNS(svgNS,'g');
+      const grayscale=document.createElementNS(svgNS,'image');
+      grayscale.setAttribute('href',state.imgSrc);
+      grayscale.setAttribute('width',s*2);grayscale.setAttribute('height',s*2);
+      grayscale.setAttribute('x',-s);grayscale.setAttribute('y',-s);
+      grayscale.setAttribute('filter','url(#imageLumaFilter)');
+      el.appendChild(grayscale);
+      if(state.colorMode==='single'){
+        const tint=document.createElementNS(svgNS,'rect');
+        tint.setAttribute('x',-s);tint.setAttribute('y',-s);
+        tint.setAttribute('width',s*2);tint.setAttribute('height',s*2);
+        tint.setAttribute('fill',computePerShapeFill());
+        tint.setAttribute('mask','url(#imageAlphaMask)');
+        tint.setAttribute('style','mix-blend-mode:multiply');
+        el.appendChild(tint);
+      }
+    }
+  }else if(state.mode==='shape'){
+    const psFill=computePerShapeFill();
+    if(state.shapeType==='line'){
+      el=document.createElementNS(svgNS,'line');
+      el.setAttribute('x1',-state.lineL/2);el.setAttribute('y1',0);el.setAttribute('x2',state.lineL/2);el.setAttribute('y2',0);
+    }else if(state.shapeType==='rect'){
+      el=document.createElementNS(svgNS,'rect');
+      el.setAttribute('width',state.rectW);el.setAttribute('height',state.rectH);el.setAttribute('x',-state.rectW/2);el.setAttribute('y',-state.rectH/2);
+      if(state.rectRot!==0)el.setAttribute('transform',`rotate(${state.rectRot})`);
+    }else if(state.shapeType==='triangle'){
+      const h2=state.triSize/2;
+      el=document.createElementNS(svgNS,'polygon');
+      el.setAttribute('points',`0,${-h2*1.15} ${h2},${h2*0.58} ${-h2},${h2*0.58}`);
+      if(state.triRot!==0)el.setAttribute('transform',`rotate(${state.triRot})`);
+    }else if(state.shapeType==='circle'){
+      el=document.createElementNS(svgNS,'circle');
+      el.setAttribute('cx',0);el.setAttribute('cy',0);el.setAttribute('r',state.circleR);
+    }else if(state.shapeType==='path'&&state.pathNodes.length>0){
+      el=document.createElementNS(svgNS,'path');
+      let d=`M ${state.pathNodes[0].x} ${state.pathNodes[0].y} `;
+      for(let i=1;i<state.pathNodes.length;i++) d+=`L ${state.pathNodes[i].x} ${state.pathNodes[i].y} `;
+      if(state.closePath)d+='Z';
+      el.setAttribute('d',d);
+    }
+    if(el){
+      // Per-shape fill or inherit from array
+      if(state.perShapeEnable){
+        el.setAttribute('fill',psFill);
+      } else {
+        el.setAttribute('fill','inherit'); // inherits arrayContainer fill
+      }
+      // Shape stroke-width (thickness) for non-circle outlines
+      if(state.shapeType!=='circle'){
+        el.setAttribute('stroke-width',state.strokeW);
+        el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');
+        el.setAttribute('stroke',state.strokeW>0?'inherit':'none');
+      }else{
+        el.setAttribute('stroke','none');
+      }
+      // Outline stroke (from per-shape settings)
+      if(state.perShapeEnable&&state.psStrokeEnable){
+        el.setAttribute('stroke',hexWithAlpha(state.psStrokeColor,state.psStrokeAlpha));
+        el.setAttribute('stroke-width',state.psStrokeW);
+      }
+      // <line> has no fill — must set stroke explicitly to the fill color
+      if(state.shapeType==='line'){
+        el.setAttribute('fill','none');
+        const lineColor=state.perShapeEnable?psFill:arrayFill;
+        el.setAttribute('stroke',lineColor);
+        el.setAttribute('stroke-width',Math.max(1,state.strokeW||2));
+        el.setAttribute('stroke-linecap','round');
+      }
+    }
+  }
+
+  if(!el)return;
+  const wrapper=document.createElementNS(svgNS,'g');
+  wrapper.appendChild(el);
+  baseShapeGroup.appendChild(wrapper);
+
+  function addClone(x,y,rot=0){
+    const c=document.createElementNS(svgNS,'use');
+    c.setAttribute('href','#baseShape');
+    c.setAttribute('transform',`translate(${x},${y}) rotate(${rot})`);
+    arrayContainer.appendChild(c);
+    if(state.mode==='image'&&state.imgSrc&&state.imageColorize&&state.colorMode==='array'){
+      const alphaClone=document.createElementNS(svgNS,'use');
+      alphaClone.setAttribute('href','#imageAlphaUnit');
+      alphaClone.setAttribute('transform',`translate(${x},${y}) rotate(${rot})`);
+      arrayImageAlphaMaskContent.appendChild(alphaClone);
+    }
+  }
+
+  if(state.arrayType==='none'){addClone(0,0);}
+  else if(state.arrayType==='grid'){
+    const w=(state.gridCX-1)*state.gridSX,h=(state.gridCY-1)*state.gridSY;
+    for(let i=0;i<state.gridCX;i++) for(let j=0;j<state.gridCY;j++) addClone(-w/2+i*state.gridSX,-h/2+j*state.gridSY);
+  }else if(['x','y','custom'].includes(state.arrayType)){
+    const angle=state.arrayType==='x'?0:state.arrayType==='y'?90:state.linA;
+    const rad=angle*Math.PI/180,total=(state.linC-1)*state.linS;
+    for(let i=0;i<state.linC;i++) addClone((-total/2+i*state.linS)*Math.cos(rad),(-total/2+i*state.linS)*Math.sin(rad));
+  }else if(state.arrayType==='radial'){
+    const step=360/state.radC;
+    for(let i=0;i<state.radC;i++){
+      const cur=i*step,r=cur*Math.PI/180;
+      addClone(state.radR*Math.cos(r),state.radR*Math.sin(r),state.radialRotate?cur:0);
+    }
+  }
+
+  if(state.mode==='image'&&state.imgSrc&&state.imageColorize&&state.colorMode==='array'){
+    const bounds=arrayContainer.getBBox();
+    const arrayMask=document.getElementById('arrayImageAlphaMask');
+    arrayMask.setAttribute('x',bounds.x);arrayMask.setAttribute('y',bounds.y);
+    arrayMask.setAttribute('width',bounds.width);arrayMask.setAttribute('height',bounds.height);
+    const tint=document.createElementNS(svgNS,'rect');
+    tint.setAttribute('x',bounds.x);tint.setAttribute('y',bounds.y);
+    tint.setAttribute('width',bounds.width);tint.setAttribute('height',bounds.height);
+    tint.setAttribute('fill',arrayFill);
+    tint.setAttribute('mask','url(#arrayImageAlphaMask)');
+    tint.setAttribute('style','mix-blend-mode:multiply');
+    arrayContainer.appendChild(tint);
+  }
+}
+
+// ===================================================
+// EXPORT
+// ===================================================
+function getCleanSvg(){
+  const clone=svgCanvas.cloneNode(true);
+  clone.getElementById('gridHelper')?.remove();
+  clone.getElementById('tempPath')?.remove();
+  clone.getElementById('gradLineGroup')?.remove();
+  clone.setAttribute('viewBox','-500 -500 1000 1000'); clone.setAttribute('xmlns',svgNS);
+  return new XMLSerializer().serializeToString(clone);
+}
+window.exportSvg = function exportSvg(){
+  const src=getCleanSvg(),blob=new Blob(['<?xml version="1.0" standalone="no"?>\r\n',src],{type:'image/svg+xml;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='matrix-array.svg';a.click();
+};
+window.exportPng = function exportPng(){
+  const src=getCleanSvg(),canvas=document.createElement('canvas');canvas.width=2000;canvas.height=2000;
+  const img=new Image();img.src='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(src)));
+  img.onload=()=>{canvas.getContext('2d').drawImage(img,0,0,2000,2000);const a=document.createElement('a');a.download='matrix-array.png';a.href=canvas.toDataURL('image/png');a.click();};
+};
+
+// ===================================================
+// MODE TOGGLE — 单个图形 / 整体矩阵 (synced)
+// ===================================================
+function setColorMode(mode) {
+  state.colorMode = mode;
+  mountPerShapePanel();
+  syncImageColorControls();
+  // Sync both toggle instances
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  // Section 1 per-shape panel: show when single
+  const psPanel = document.getElementById('perShapePanel');
+  if (psPanel) psPanel.classList.toggle('hidden-panel', mode !== 'single');
+  // Section 3 array fill: show when array, dim when single
+  const fillControls = document.getElementById('fillControls');
+  if (fillControls) fillControls.classList.toggle('section-inactive', mode === 'single');
+  // Sync state.perShapeEnable
+  state.perShapeEnable = (mode === 'single');
+  updateRender();
+}
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => setColorMode(btn.dataset.mode));
+});
+
+// ===================================================
+// DRAGGABLE SCRUB FOR STOP INPUTS
+// ===================================================
+function addScrubBehavior(el, min, max, step, onChange) {
+  let sx, sv, dragging = false;
+  el.addEventListener('mousedown', e => {
+    if (document.activeElement === el) return;
+    e.preventDefault(); sx = e.clientX; sv = parseFloat(el.value) || 0; dragging = true;
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const d = e.clientX - sx;
+    let v = Math.max(min, Math.min(max, sv + Math.round(d / (step || 1))));
+    el.value = v; onChange(v);
+  });
+  window.addEventListener('mouseup', () => { if (dragging) { dragging = false; } });
+}
+// Patch makeGradSystem renderList to add scrub behavior after rendering
+const _origRenderListPatch = () => {
+  // Applied after each renderList call via MutationObserver on stopsList / psStopsList
+  ['stopsList','psStopsList'].forEach(listId => {
+    const list = document.getElementById(listId);
+    if (!list) return;
+    list.querySelectorAll('.stop-op-inp').forEach(inp => {
+      addScrubBehavior(inp, 0, 100, 1, v => {
+        inp.value = v;
+        inp.dispatchEvent(new Event('input', {bubbles:true}));
+      });
+    });
+    list.querySelectorAll('.stop-pos-inp').forEach(inp => {
+      addScrubBehavior(inp, 0, 100, 1, v => {
+        inp.value = v;
+        inp.dispatchEvent(new Event('input', {bubbles:true}));
+      });
+    });
+  });
+};
+// Use MutationObserver to re-apply scrub after list re-renders
+['stopsList','psStopsList'].forEach(listId => {
+  const el = document.getElementById(listId);
+  if (!el) return;
+  new MutationObserver(() => _origRenderListPatch()).observe(el, {childList: true, subtree: false});
+});
+
+// ===================================================
+// INIT
+// ===================================================
+drawHueBar();
+arrayGrad.renderGrad();
+psGrad.renderGrad();
+setColorMode('array'); // default: 整体矩阵 active
+updateRender();
+// Update fill preview initial
+(()=>{ const pv=document.getElementById('fillPreview'); if(pv)pv.style.background=hexWithAlpha(state.fillColor,state.fillAlpha); })();
+(()=>{ const pv=document.getElementById('psFillPreview'); if(pv)pv.style.background=hexWithAlpha(state.psFillColor,state.psFillAlpha); })();
+_origRenderListPatch(); // initial scrub setup
+
+// ===================================================
+// 渐变方向线：可拖拽手柄控制方向和范围
+// ===================================================
+(function(){
+  const gradGroup  = document.getElementById('gradLineGroup');
+  const gradShaft  = document.getElementById('gradLineShaft');
+  const hA         = document.getElementById('gradHandleA');
+  const hAi        = document.getElementById('gradHandleA_inner');
+  const hB         = document.getElementById('gradHandleB');
+  const hBi        = document.getElementById('gradHandleB_inner');
+  if (!gradGroup) return;
+
+  // 根据 state.gradA/B 更新 SVG 元素位置
+  function refreshGradLine() {
+    const a = state.gradA, b = state.gradB;
+    gradShaft.setAttribute('x1', a.x); gradShaft.setAttribute('y1', a.y);
+    gradShaft.setAttribute('x2', b.x); gradShaft.setAttribute('y2', b.y);
+
+    hA.setAttribute('cx', a.x); hA.setAttribute('cy', a.y);
+    hAi.setAttribute('cx', a.x); hAi.setAttribute('cy', a.y);
+
+    const bx = b.x - 9, by = b.y - 9;
+    hB.setAttribute('x', bx); hB.setAttribute('y', by);
+    hBi.setAttribute('x', b.x - 4); hBi.setAttribute('y', b.y - 4);
+
+    // 更新手柄内圆颜色与渐变首末色一致
+    const stops = state.gradStops;
+    if (stops && stops.length) {
+      hAi.setAttribute('fill', stops[0].color);
+      hBi.setAttribute('fill', stops[stops.length-1].color);
+    }
+  }
+
+  // 把 A→B 向量转换为渐变角度并更新 SVG gradient x1/y1/x2/y2
+  function applyGradFromHandles() {
+    const a = state.gradA, b = state.gradB;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.sqrt(dx*dx + dy*dy) || 1;
+
+    // 角度（0°=向上，顺时针）
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    state.gradAngle = ((angle % 360) + 360) % 360;
+
+    // 同步角度滑条
+    const slider = document.getElementById('gradAngle');
+    const valEl  = document.getElementById('val_gradA');
+    if (slider) slider.value = state.gradAngle;
+    if (valEl) valEl.value = Math.round(state.gradAngle) + '°';
+
+    // 整体矩阵渐变使用用户坐标，拖动手柄后直接刷新整组矩阵。
+    updateRender();
+  }
+
+  // 初始化手柄位置从当前角度
+  function initHandlesFromAngle() {
+    const rad = (state.gradAngle - 90) * Math.PI / 180;
+    const r = 260;
+    state.gradA = {x: -Math.cos(rad)*r, y: -Math.sin(rad)*r};
+    state.gradB = {x:  Math.cos(rad)*r, y:  Math.sin(rad)*r};
+    refreshGradLine();
+  }
+
+  // 显隐控制
+  function syncVisibility() {
+    const show = ['linear','radial','square'].includes(state.fillMode);
+    gradGroup.style.display = show ? '' : 'none';
+    if (show) { initHandlesFromAngle(); refreshGradLine(); }
+  }
+
+  // 注入 fillMode 变更监听
+  const origFillModeChange = document.getElementById('fillMode')?.onchange;
+  document.getElementById('fillMode')?.addEventListener('change', syncVisibility);
+
+  // 角度滑条同步到手柄
+  document.getElementById('gradAngle')?.addEventListener('input', () => {
+    initHandlesFromAngle();
+    updateRender();
+  });
+  document.getElementById('val_gradA')?.addEventListener('change', () => {
+    initHandlesFromAngle();
+    updateRender();
+  });
+
+  // ── 拖拽逻辑 ──────────────────────────────────────
+  let dragging = null; // 'A' | 'B' | 'line'
+  let dragStartSVG = null;
+  let dragStartA = null, dragStartB = null;
+
+  function getSVGCoords(e) {
+    const CTM = svgCanvas.getScreenCTM();
+    return { x: (e.clientX - CTM.e) / CTM.a, y: (e.clientY - CTM.f) / CTM.d };
+  }
+
+  function onHandleDown(which) {
+    return function(e) {
+      e.stopPropagation();
+      dragging = which;
+      dragStartSVG = getSVGCoords(e);
+      dragStartA = {...state.gradA};
+      dragStartB = {...state.gradB};
+    };
+  }
+
+  hA.addEventListener('mousedown', onHandleDown('A'));
+  hB.addEventListener('mousedown', onHandleDown('B'));
+
+  // 线段中部拖拽（移动整条线）
+  gradShaft.addEventListener('mousedown', function(e) {
+    e.stopPropagation();
+    dragging = 'line';
+    dragStartSVG = getSVGCoords(e);
+    dragStartA = {...state.gradA};
+    dragStartB = {...state.gradB};
+  });
+  gradShaft.style.pointerEvents = 'stroke';
+  gradShaft.style.cursor = 'grab';
+
+  window.addEventListener('mousemove', function(e) {
+    if (!dragging) return;
+    const cur = getSVGCoords(e);
+    const dx = cur.x - dragStartSVG.x, dy = cur.y - dragStartSVG.y;
+    if (dragging === 'A') {
+      state.gradA = {x: dragStartA.x + dx, y: dragStartA.y + dy};
+    } else if (dragging === 'B') {
+      state.gradB = {x: dragStartB.x + dx, y: dragStartB.y + dy};
+    } else if (dragging === 'line') {
+      state.gradA = {x: dragStartA.x + dx, y: dragStartA.y + dy};
+      state.gradB = {x: dragStartB.x + dx, y: dragStartB.y + dy};
+    }
+    refreshGradLine();
+    applyGradFromHandles();
+  });
+
+  window.addEventListener('mouseup', function() { dragging = null; });
+
+  // 初始化
+  syncVisibility();
+
+  // fillMode 选择器再次绑定（确保触发）
+  const fillModeEl = document.getElementById('fillMode');
+  if (fillModeEl) {
+    fillModeEl.addEventListener('change', function() {
+      // 延迟一帧等 state.fillMode 更新
+      requestAnimationFrame(syncVisibility);
+    });
+  }
+
+})();
+
+// ── 画板背景调色盘 ──────────────────────────────
+(function() {
+  const container = document.getElementById('canvasContainer');
+  const picker    = document.getElementById('boardColorPicker');
+  const clearBtn  = document.getElementById('boardColorClear');
+  const label     = document.getElementById('boardColorLabel');
+  if (!container || !picker) return;
+
+  function applyColor(color) {
+    // 用 setProperty + important 强制覆盖 CSS 中的 !important 规则
+    container.style.setProperty('background-color', color, 'important');
+    container.style.setProperty('background-image', 'none', 'important');
+    clearBtn.style.display = 'flex';
+    // 给 label 加一圈有色边框，提示当前已选色
+    label.style.setProperty('border', '2px solid ' + color, '');
+    label.style.setProperty('box-shadow', '0 0 0 1px ' + color, '');
+  }
+
+  function resetColor() {
+    container.style.removeProperty('background-color');
+    container.style.removeProperty('background-image');
+    clearBtn.style.display = 'none';
+    label.style.border = '1px solid rgba(255,255,255,0.18)';
+    label.style.boxShadow = '0 2px 8px rgba(0,0,0,0.4)';
+    picker.value = '#000000';
+  }
+
+  // input 实时响应，change 作为兜底（部分浏览器 input 不实时触发）
+  picker.addEventListener('input',  function(e) { applyColor(e.target.value); });
+  picker.addEventListener('change', function(e) { applyColor(e.target.value); });
+  clearBtn.addEventListener('click', resetColor);
+})();
+</script>
+<script src="../shared/morphbox-bridge.js"></script>
+<script>
+/* postMessage bridge for shell export commands */
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'mb:export') {
+    if (d.format === 'png') window.exportPng && window.exportPng();
+    else if (d.format === 'svg') window.exportSvg && window.exportSvg();
+  } else if (d.type === 'mb:copyCode') {
+    // Copy SVG source code to clipboard
+    try {
+      const code = typeof getCleanSvg === 'function' ? getCleanSvg() : document.getElementById('mainSvg')?.outerHTML || '';
+      navigator.clipboard.writeText(code).then(() => {
+        window.parent.postMessage({ type:'mb:toast', msg:'SVG 代码已复制到剪贴板' }, '*');
+      }).catch(() => {
+        const ta = document.createElement('textarea'); ta.value = code;
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        window.parent.postMessage({ type:'mb:toast', msg:'SVG 代码已复制' }, '*');
+      });
+    } catch(err) {}
+  }
+});
+</script>
+</body>
+</html>

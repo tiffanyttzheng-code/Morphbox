@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1120" viewBox="0 0 1440 1120">
+  <style>
+    .bg{fill:#0a0a0a}.surface{fill:#131313}.surface2{fill:#1a1a1a}.hover{fill:#222}.line{stroke:#fff;stroke-opacity:.1}.strong{stroke:#fff;stroke-opacity:.22}
+    .txt{fill:#fff;font-family:Inter,Arial,sans-serif}.muted{fill:#fff;fill-opacity:.55;font-family:Inter,Arial,sans-serif}.faint{fill:#fff;fill-opacity:.3;font-family:Inter,Arial,sans-serif}.accent{fill:#7dd3fc}
+    .mono{fill:#7dd3fc;font-family:'Space Mono',Consolas,monospace;font-weight:700;letter-spacing:1.4px}.label{font-size:12px}.body{font-size:13px}.small{font-size:10px}.title{font-size:24px;font-weight:800}
+  </style>
+  <rect class="bg" width="1440" height="1120"/>
+  <g transform="translate(64 62)"><text class="mono small">MORPHBOX / EDITABLE SVG COMPONENTS</text><text class="txt title" y="42">导航与图层</text></g>
+  <g id="tool-navigation" transform="translate(64 154)">
+    <text class="txt" font-size="16" font-weight="700">Tool Library</text>
+    <g transform="translate(0 40)">
+      <rect width="320" height="720" fill="#131313" stroke="#fff" stroke-opacity=".1"/>
+      <g id="brand" transform="translate(22 24)">
+        <rect width="14" height="14" fill="#fff"/><rect x="18" width="14" height="14" fill="#7dd3fc"/><rect y="18" width="14" height="14" fill="#fff"/><rect x="18" y="18" width="14" height="14" fill="#fff"/>
+        <text class="txt" font-size="16" font-weight="800" x="46" y="21">MorphBox</text><text class="muted small" x="142" y="21">变形盒</text>
+      </g>
+      <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.4" x="22" y="106">工具库 · TOOLS</text>
+      <g id="nav-category-2d" transform="translate(0 134)">
+        <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.2" x="22" y="18">⌄ 生成平面 · 2D GENERATION</text>
+        <g id="nav-contour" transform="translate(0 34)"><rect width="320" height="54" fill="#1a1a1a"/><rect width="3" height="54" fill="#7dd3fc"/><rect x="24" y="20" width="10" height="10" fill="#7dd3fc"/><text class="txt label" x="48" y="23">轮廓提取</text><text class="muted small" x="48" y="40">Contour</text></g>
+        <g id="nav-matrix" transform="translate(0 88)"><rect x="24" y="20" width="10" height="10" fill="#c4b5fd"/><text class="txt label" x="48" y="23">矩阵阵列</text><text class="muted small" x="48" y="40">Matrix Array</text></g>
+        <g id="nav-pixel" transform="translate(0 142)"><rect x="24" y="20" width="10" height="10" fill="#f472b6"/><text class="txt label" x="48" y="23">像素生成</text><text class="muted small" x="48" y="40">Pixel Matrix</text></g>
+      </g>
+      <g id="nav-category-3d" transform="translate(0 354)">
+        <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.2" x="22" y="18">⌄ 生成 3D · 3D GENERATION</text>
+        <g id="nav-ring" transform="translate(0 34)"><rect x="24" y="20" width="10" height="10" fill="#facc15"/><text class="txt label" x="48" y="23">环带</text><text class="muted small" x="48" y="40">Ring</text></g>
+      </g>
+      <g id="nav-category-image" transform="translate(0 462)">
+        <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.2" x="22" y="18">⌄ 图像处理 · IMAGE PROCESS</text>
+        <g transform="translate(0 34)"><rect x="24" y="20" width="10" height="10" fill="#5eead4"/><text class="txt label" x="48" y="23">半调网点</text><text class="muted small" x="48" y="40">Halftone</text></g>
+      </g>
+    </g>
+  </g>
+  <g id="layers-panel" transform="translate(500 154)">
+    <text class="txt" font-size="16" font-weight="700">Layers Panel</text>
+    <g transform="translate(0 40)">
+      <rect width="390" height="720" fill="#131313" stroke="#fff" stroke-opacity=".1"/>
+      <rect width="390" height="56" fill="#131313" stroke="#fff" stroke-opacity=".1"/>
+      <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.4" x="22" y="34">图层 · LAYERS</text><text class="muted" x="360" y="34">›</text>
+      <g id="layer-row-active" transform="translate(0 80)">
+        <rect width="390" height="48" fill="#1a1a1a"/><rect width="4" height="48" fill="#f472b6"/>
+        <text class="faint label" x="18" y="29">⋮⋮</text><text class="txt label" x="48" y="29">像素生成 1</text>
+        <text class="accent label" x="254" y="29">◉</text><text class="muted label" x="286" y="29">♧</text><text class="muted label" x="318" y="29">✎</text><text class="muted label" x="350" y="29">⌫</text>
+      </g>
+      <g id="layer-row-default" transform="translate(0 128)">
+        <rect width="390" height="48" fill="#131313"/><rect width="4" height="48" fill="#7dd3fc"/>
+        <text class="faint label" x="18" y="29">⋮⋮</text><text class="txt label" x="48" y="29">轮廓提取 1</text>
+        <text class="accent label" x="254" y="29">◉</text><text class="muted label" x="286" y="29">♧</text><text class="muted label" x="318" y="29">✎</text><text class="muted label" x="350" y="29">⌫</text>
+      </g>
+      <g id="layer-empty" transform="translate(0 248)">
+        <text class="muted body" x="195" text-anchor="middle">还没有图层。</text>
+        <text class="muted body" x="195" y="26" text-anchor="middle">从左侧工具库点击任意工具，</text>
+        <text class="muted body" x="195" y="52" text-anchor="middle">修改参数后即可创建一个图层。</text>
+      </g>
+    </g>
+  </g>
+  <g id="section-controls" transform="translate(1010 154)">
+    <text class="txt" font-size="16" font-weight="700">Panel Sections</text>
+    <g transform="translate(0 40)">
+      <rect width="340" height="328" fill="#131313" stroke="#fff" stroke-opacity=".1"/>
+      <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.4" x="22" y="34">1. 基础元素 (SOURCE)</text>
+      <line class="line" x1="22" x2="318" y1="56" y2="56"/>
+      <text class="txt label" x="22" y="96">画面状态</text>
+      <rect x="22" y="116" width="296" height="42" fill="#131313" stroke="#fff" stroke-opacity=".22"/>
+      <rect x="22" y="116" width="148" height="42" fill="#7dd3fc"/>
+      <text fill="#07131a" font-family="Inter" font-size="12" font-weight="700" x="96" y="142" text-anchor="middle">动态</text><text class="txt label" x="244" y="142" text-anchor="middle">静态</text>
+      <text class="txt label" x="22" y="210">像素尺寸</text><text class="accent label" x="294" y="210">8px</text>
+      <rect x="22" y="228" width="296" height="4" fill="#fff" fill-opacity=".22"/><rect x="44" y="220" width="20" height="20" fill="#7dd3fc"/>
+      <text class="muted small" x="22" y="286">小标题使用 Space Mono，正文使用 Inter。</text>
+    </g>
+  </g>
+</svg>

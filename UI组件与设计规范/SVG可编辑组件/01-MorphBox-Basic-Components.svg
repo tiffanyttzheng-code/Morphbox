@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1540" viewBox="0 0 1440 1540">
+  <defs>
+    <pattern id="checker" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#050505"/><rect width="8" height="8" fill="#fff" fill-opacity=".025"/><rect x="8" y="8" width="8" height="8" fill="#fff" fill-opacity=".025"/></pattern>
+  </defs>
+  <style>
+    .bg{fill:#0a0a0a}.surface{fill:#131313}.surface2{fill:#1a1a1a}.hover{fill:#222}.line{stroke:#fff;stroke-opacity:.1}.strong{stroke:#fff;stroke-opacity:.22}.accentline{stroke:#7dd3fc}
+    .txt{fill:#fff;font-family:Inter,Arial,sans-serif}.muted{fill:#fff;fill-opacity:.55;font-family:Inter,Arial,sans-serif}.faint{fill:#fff;fill-opacity:.3;font-family:Inter,Arial,sans-serif}.accent{fill:#7dd3fc}
+    .mono{fill:#7dd3fc;font-family:'Space Mono',Consolas,monospace;font-weight:700;letter-spacing:1.4px}.label{font-size:12px}.body{font-size:13px}.small{font-size:10px}.title{font-size:24px;font-weight:800}
+  </style>
+  <rect class="bg" width="1440" height="1540"/>
+  <g id="document-title" transform="translate(64 62)">
+    <text class="mono small">MORPHBOX / EDITABLE SVG COMPONENTS</text>
+    <text class="txt title" y="42">基础控件</text>
+  </g>
+  <g id="buttons" transform="translate(64 154)">
+    <text class="txt" font-size="16" font-weight="700">Buttons</text><line class="line" x2="1200" y1="28" y2="28"/>
+    <g id="button-primary" transform="translate(0 58)"><rect width="196" height="42" fill="#fff"/><text fill="#000" font-family="Inter" font-size="12" font-weight="600" x="98" y="26" text-anchor="middle">上传本地图片</text></g>
+    <g id="button-secondary" transform="translate(216 58)"><rect width="196" height="42" fill="#131313" stroke="#fff" stroke-opacity=".22"/><text class="txt label" font-weight="600" x="98" y="26" text-anchor="middle">导出当前图层 · SVG</text></g>
+    <g id="button-accent" transform="translate(432 58)"><rect width="196" height="42" fill="#7dd3fc"/><text fill="#07131a" font-family="Inter" font-size="12" font-weight="700" x="98" y="26" text-anchor="middle">渲染文字</text></g>
+    <g id="button-danger" transform="translate(648 58)"><rect width="196" height="42" fill="#131313" stroke="#f87171"/><text fill="#f87171" font-family="Inter" font-size="12" font-weight="700" x="98" y="26" text-anchor="middle">删除图层</text></g>
+    <g id="button-icon" transform="translate(864 58)"><rect width="42" height="42" fill="#131313" stroke="#fff" stroke-opacity=".22"/><path d="M13 21h16M21 13v16" stroke="#fff" stroke-width="1.5"/></g>
+  </g>
+  <g id="segmented-controls" transform="translate(64 306)">
+    <text class="txt" font-size="16" font-weight="700">Segmented Controls</text><line class="line" x2="1200" y1="28" y2="28"/>
+    <g id="segmented-two" transform="translate(0 58)">
+      <rect width="420" height="42" fill="#131313" stroke="#fff" stroke-opacity=".1"/><rect width="210" height="42" fill="#7dd3fc"/>
+      <text fill="#07131a" font-family="Inter" font-size="12" font-weight="700" x="105" y="26" text-anchor="middle">动态（故障 / 噪点）</text><text class="txt label" x="315" y="26" text-anchor="middle">静态</text>
+    </g>
+    <g id="segmented-three" transform="translate(468 58)">
+      <rect width="516" height="42" fill="#131313" stroke="#fff" stroke-opacity=".1"/><rect width="172" height="42" fill="#131313" stroke="#7dd3fc"/>
+      <text class="accent label" font-weight="700" x="86" y="26" text-anchor="middle">基础像素</text><text class="txt label" x="258" y="26" text-anchor="middle">故障风格</text><text class="txt label" x="430" y="26" text-anchor="middle">半调网点</text>
+    </g>
+  </g>
+  <g id="form-controls" transform="translate(64 458)">
+    <text class="txt" font-size="16" font-weight="700">Form Controls</text><line class="line" x2="1200" y1="28" y2="28"/>
+    <g id="input" transform="translate(0 58)"><rect width="360" height="42" fill="#1a1a1a" stroke="#fff" stroke-opacity=".1"/><text class="muted label" x="16" y="26">输入生成文字...</text></g>
+    <g id="select" transform="translate(392 58)"><rect width="360" height="42" fill="#1a1a1a" stroke="#fff" stroke-opacity=".1"/><text class="txt label" x="16" y="26">网格阵列 (Grid)</text><path d="M332 17l7 7 7-7" fill="none" stroke="#fff" stroke-width="1.5"/></g>
+    <g id="checkbox" transform="translate(784 58)"><rect width="18" height="18" y="12" fill="#131313" stroke="#fff" stroke-opacity=".35"/><text class="txt label" x="30" y="26">缝隙底色</text></g>
+    <g id="checkbox-checked" transform="translate(940 58)"><rect width="18" height="18" y="12" fill="#7dd3fc"/><path d="M4 21l4 4 7-9" fill="none" stroke="#07131a" stroke-width="2"/><text class="txt label" x="30" y="26">修改色彩</text></g>
+  </g>
+  <g id="sliders" transform="translate(64 610)">
+    <text class="txt" font-size="16" font-weight="700">Sliders</text><line class="line" x2="1200" y1="28" y2="28"/>
+    <g id="slider-default" transform="translate(0 62)">
+      <text class="txt label">像素尺寸</text><text class="accent label" font-weight="700" x="356">8px</text>
+      <rect y="30" width="380" height="4" fill="#fff" fill-opacity=".22"/><rect y="30" width="82" height="4" fill="#7dd3fc"/><rect x="72" y="22" width="20" height="20" fill="#7dd3fc"/>
+    </g>
+    <g id="slider-alpha" transform="translate(456 62)">
+      <text class="txt label">透明度</text><text class="accent label" font-weight="700" x="356">67%</text>
+      <rect y="30" width="380" height="4" fill="#fff" fill-opacity=".22"/><rect y="30" width="252" height="4" fill="#7dd3fc"/><rect x="242" y="22" width="20" height="20" fill="#7dd3fc"/>
+    </g>
+  </g>
+  <g id="color-controls" transform="translate(64 778)">
+    <text class="txt" font-size="16" font-weight="700">Color Controls</text><line class="line" x2="1200" y1="28" y2="28"/>
+    <g id="color-swatch" transform="translate(0 58)"><rect width="42" height="42" fill="#3b82f6"/><rect x="54" width="132" height="42" fill="#1a1a1a"/><text class="txt label" x="70" y="26">3B82F6</text></g>
+    <g id="gradient-control" transform="translate(252 58)"><rect width="380" height="24" fill="url(#gradient)"/><rect x="-6" y="-6" width="18" height="36" fill="none" stroke="#7dd3fc" stroke-width="2"/><rect x="368" y="-6" width="18" height="36" fill="#fff" stroke="#fff" stroke-opacity=".5"/></g>
+  </g>
+  <defs><linearGradient id="gradient"><stop stop-color="#3b82f6"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+  <g id="upload-zone" transform="translate(64 930)">
+    <text class="txt" font-size="16" font-weight="700">Upload Zone</text><line class="line" x2="1200" y1="28" y2="28"/>
+    <g transform="translate(0 58)">
+      <rect width="540" height="198" fill="#1a1a1a" stroke="#7dd3fc" stroke-opacity=".55" stroke-dasharray="4 4"/>
+      <path d="M270 54v42m0-42l-14 14m14-14l14 14m-30 28v18h32V96" fill="none" stroke="#7dd3fc" stroke-width="3"/>
+      <text class="txt" font-size="16" font-weight="700" x="270" y="142" text-anchor="middle">上传本地图片</text>
+      <text class="muted label" x="270" y="170" text-anchor="middle">JPG / PNG / WebP，最大边自动限制到 1400px</text>
+    </g>
+  </g>
+  <g id="panel-header" transform="translate(672 930)">
+    <text class="txt" font-size="16" font-weight="700">Tool Panel Header</text><line class="line" x2="592" y1="28" y2="28"/>
+    <g transform="translate(0 58)">
+      <rect width="460" height="260" fill="#131313" stroke="#fff" stroke-opacity=".1"/>
+      <g id="mark" transform="translate(24 24)"><rect width="15" height="15" fill="#fff"/><rect x="19" width="15" height="15" fill="#7dd3fc"/><rect y="19" width="15" height="15" fill="#fff"/><rect x="19" y="19" width="15" height="15" fill="#fff"/></g>
+      <text class="mono small" x="24" y="92">GENERATION TOOL</text>
+      <text class="txt" font-size="24" font-weight="800" x="24" y="134">像素生成</text>
+      <text class="muted" font-family="'Space Mono',Consolas,monospace" font-size="12" x="24" y="162">Dynamic Matrix</text>
+      <text class="muted label" x="24" y="202">上传图片或输入文字，生成可调节、可录制的</text>
+      <text class="muted label" x="24" y="224">像素生成矩阵视觉。</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>半调网点图片处理模块 / Halftone Generator</title>
+  <link rel="stylesheet" href="../shared/tool-base.css">
+  <style>
+    :root {
+      --ink: #141821;
+      --muted: #727985;
+      --line: #d8dde5;
+      --panel: #ffffff;
+      --paper: #f7f5ee;
+      --blue: #1556c8;
+      --blue-soft: #eaf0ff;
+      --dark: #111722;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      color: var(--ink);
+      background: #eceff3;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      height: 100vh;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .panel-head {
+      padding: 22px 22px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      border: 1px solid #bdc8d8;
+      background: #fbfcfd;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--blue);
+      font-size: 10px;
+      font-weight: 780;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+      font-weight: 780;
+    }
+
+    .panel-head p:last-child {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .controls {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 18px 22px 22px;
+    }
+
+    .group {
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid #edf0f3;
+    }
+
+    .group:last-child {
+      margin-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .group-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 13px;
+      color: #2a3039;
+      font-size: 11px;
+      font-weight: 780;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      color: #404854;
+      font-size: 12px;
+    }
+
+    .value {
+      color: #747d89;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid #cfd6df;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      height: 34px;
+      padding: 0 9px;
+      border: 1px solid #cfd6df;
+      border-radius: 6px;
+      color: #20242b;
+      background: #fff;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(21, 86, 200, .12);
+    }
+
+    .upload {
+      display: grid;
+      gap: 10px;
+    }
+
+    .upload-button {
+      width: 100%;
+      min-height: 88px;
+      display: grid;
+      place-items: center;
+      gap: 8px;
+      padding: 16px;
+      border: 1px dashed #aeb8c6;
+      border-radius: 8px;
+      color: #344054;
+      background: #fafbfc;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .upload-button:hover {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .upload-button strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .upload-button span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .file-meta {
+      min-height: 18px;
+      color: #7c8490;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .inline {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 34px;
+      color: #404854;
+      font-size: 12px;
+    }
+
+    .switch-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--blue);
+    }
+
+    .actions {
+      padding: 15px 22px;
+      border-top: 1px solid var(--line);
+      background: #fafbfc;
+    }
+
+    .export {
+      width: 100%;
+      height: 42px;
+      border: 0;
+      border-radius: 6px;
+      color: #fff;
+      background: var(--dark);
+      cursor: pointer;
+      font-weight: 740;
+    }
+
+    .export:hover {
+      background: #050912;
+    }
+
+    .export:disabled {
+      color: #9ba4b1;
+      background: #d9dee6;
+      cursor: not-allowed;
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--tb-canvas-bg);
+    }
+
+    .stage-bar {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .stage-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 760;
+    }
+
+    .stage-meta {
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .preview {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      place-items: center;
+      padding: 30px;
+      background-color: var(--tb-canvas-bg);
+      background-image:
+        linear-gradient(45deg, var(--tb-canvas-checker) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--tb-canvas-checker) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--tb-canvas-checker) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--tb-canvas-checker) 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    }
+
+    .canvas-shell {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(85vh, calc(100vw - 320px));
+      min-width: 0;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      background: transparent;
+      box-shadow: 0 22px 62px rgba(0,0,0,.55);
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      text-align: center;
+      color: #727985;
+      pointer-events: none;
+    }
+
+    .empty-inner {
+      max-width: 310px;
+    }
+
+    .empty h2 {
+      margin: 14px 0 8px;
+      color: #222832;
+      font-size: 17px;
+      line-height: 1.3;
+    }
+
+    .empty p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 1080px) {
+      .app {
+        grid-template-columns: 328px minmax(0, 1fr);
+      }
+
+      .canvas-shell {
+        min-width: 440px;
+      }
+    }
+    body[data-view="panel"] .app { grid-template-columns: 1fr !important; min-width: 0 !important; }
+    body[data-view="panel"] .stage { display: none !important; }
+    body[data-view="panel"] .panel { border-right: 0 !important; }
+    body[data-view="canvas"] .app { grid-template-columns: 1fr !important; min-width: 0 !important; }
+    body[data-view="canvas"] .panel { display: none !important; }
+    body[data-view="canvas"] .stage { background: transparent !important; }
+    body[data-view="canvas"] .stage-bar { display: none !important; }
+    body[data-view="canvas"] .preview { padding: 0 !important; overflow: hidden !important; }
+    body[data-view="canvas"] .canvas-shell { min-width: 0 !important; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; box-shadow: none !important; background: transparent !important; }
+    body[data-view="canvas"] .empty { display: none !important; }
+    body[data-view="canvas"] { background: transparent !important; }
+  </style>
+  <style>/* MorphBox halftone override block */
+    :root {
+      --blue: var(--tb-accent);
+      --muted: var(--tb-text-muted);
+      --line: var(--tb-border);
+      --panel: var(--tb-surface);
+      --paper: var(--tb-surface-2);
+      --ink: var(--tb-text);
+      --dark: var(--tb-text);
+      --blue-soft: var(--tb-accent-soft);
+    }
+    body { background: var(--tb-bg) !important; color: var(--tb-text) !important; }
+    .panel { background: var(--tb-surface) !important; border-right: 1px solid var(--tb-border) !important; }
+    .panel-head { border-bottom-color: var(--tb-border) !important; }
+    .mark { background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border) !important; }
+    .mark svg circle[fill="#111722"] { fill: var(--tb-text) !important; }
+    .mark svg circle[fill="#1556C8"] { fill: var(--tb-accent) !important; }
+    .mark svg rect[fill="#111722"] { fill: var(--tb-text) !important; }
+    .mark svg rect[fill="#1556C8"] { fill: var(--tb-accent) !important; }
+    .eyebrow { color: var(--tb-accent) !important; }
+    .group { border-bottom-color: var(--tb-border) !important; }
+    .group-title { color: var(--tb-text-muted) !important; }
+    .field label { color: var(--tb-text) !important; }
+    .value { color: var(--tb-accent) !important; font-family: var(--tb-mono) !important; min-width: 44px; text-align: right; border-bottom: 1px solid var(--tb-accent); padding-bottom: 2px; }
+    input[type="range"] {
+      -webkit-appearance: none !important; appearance: none !important;
+      height: 22px !important; background: transparent !important;
+      outline: none !important; accent-color: unset !important;
+    }
+    input[type="range"]::-webkit-slider-runnable-track { height: 2px !important; background: var(--tb-border-strong) !important; border-radius: 0 !important; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none !important; width: 12px !important; height: 12px !important; background: var(--tb-accent) !important; margin-top: -5px !important; border-radius: 0 !important; }
+    input[type="range"]::-moz-range-track { height: 2px !important; background: var(--tb-border-strong) !important; }
+    input[type="range"]::-moz-range-thumb { width: 12px !important; height: 12px !important; background: var(--tb-accent) !important; border: 0 !important; border-radius: 0 !important; }
+    input[type="color"] { background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border) !important; border-radius: 0 !important; }
+    select { background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border) !important; color: var(--tb-text) !important; border-radius: 0 !important; outline: none !important;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%237DD3FC' stroke-width='1.4' fill='none'/></svg>") !important;
+      background-repeat: no-repeat !important; background-position: right 10px center !important; padding-right: 28px !important;
+    }
+    select:focus { border-color: var(--tb-accent) !important; box-shadow: none !important; }
+    select option { background: var(--tb-surface) !important; color: var(--tb-text) !important; }
+    .upload-button { background: var(--tb-surface-2) !important; border-color: var(--tb-border-strong) !important; color: var(--tb-text) !important; border-radius: 0 !important; }
+    .upload-button:hover { border-color: var(--tb-accent) !important; background: var(--tb-surface-hover) !important; }
+    .upload-button svg path[stroke="#667085"] { stroke: var(--tb-text-muted); }
+    .upload-button svg path[stroke="#1556C8"] { stroke: var(--tb-accent); }
+    .file-meta { color: var(--tb-text-muted) !important; font-family: var(--tb-mono) !important; font-size: 11px !important; }
+    .switch-row { color: var(--tb-text) !important; }
+    input[type="checkbox"] { -webkit-appearance: none !important; appearance: none !important; width: 14px !important; height: 14px !important; background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border-strong) !important; cursor: pointer !important; position: relative !important; border-radius: 0 !important; }
+    input[type="checkbox"]:checked { background: var(--tb-accent) !important; border-color: var(--tb-accent) !important; }
+    input[type="checkbox"]:checked::after { content: "" !important; position: absolute !important; inset: 1px !important; background: var(--tb-primary-fg) !important; clip-path: polygon(20% 50%, 0 70%, 40% 100%, 100% 30%, 80% 10%, 40% 60%) !important; }
+    .actions { background: var(--tb-surface-2) !important; border-top: 1px solid var(--tb-border) !important; }
+    .export { background: var(--tb-primary-bg) !important; color: var(--tb-primary-fg) !important; font-family: var(--tb-mono) !important; font-size: 11px !important; font-weight: 700 !important; letter-spacing: 0.08em !important; text-transform: uppercase !important; border-radius: 0 !important; border: 0 !important; }
+    .export:hover:not(:disabled) { background: var(--tb-accent) !important; }
+    .export:disabled { background: var(--tb-surface) !important; color: var(--tb-text-faint) !important; border: 1px solid var(--tb-border) !important; }
+    .stage-bar { background: var(--tb-surface) !important; border-bottom: 1px solid var(--tb-border) !important; height: 44px !important; }
+    .stage-title { color: var(--tb-text) !important; font-family: var(--tb-mono) !important; font-size: 10.5px !important; letter-spacing: 0.1em !important; text-transform: uppercase !important; }
+    .stage-title svg circle[fill="#111722"] { fill: var(--tb-text); }
+    .stage-title svg circle[fill="#1556C8"] { fill: var(--tb-accent); }
+    .stage-title svg path[stroke="#98A2B3"] { stroke: var(--tb-text-faint); }
+    .stage-meta { color: var(--tb-text-muted) !important; font-family: var(--tb-mono) !important; font-size: 10.5px !important; }
+    .empty { color: var(--tb-text-muted) !important; }
+    .empty h2 { color: var(--tb-text) !important; }
+    .empty p { color: var(--tb-text-muted) !important; }
+    .empty svg circle[fill="#111722"] { fill: var(--tb-text-faint); }
+    .empty svg circle[fill="#1556C8"] { fill: var(--tb-accent); }
+    .canvas-shell { box-shadow: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel">
+      <div class="panel-head tb-panel-head">
+        <div class="tb-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </div>
+        <p class="tb-eyebrow">Image Processing Tool</p>
+        <h1>半调网点<span class="en">Halftone Generator</span></h1>
+        <p class="tb-desc">上传图片，根据明度生成大小变化的半调网点，支持参数调节、实时预览和 PNG 导出。</p>
+      </div>
+
+      <div class="controls">
+        <div class="group">
+          <div class="group-title">图片输入</div>
+          <div class="upload">
+            <label class="upload-button" for="imageInput">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3v12m0-12 4.5 4.5M12 3 7.5 7.5" stroke="#1556C8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15" stroke="#667085" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+              <span>
+                <strong>上传本地图片</strong>
+                <span>JPG / PNG / WebP，自动适配画布</span>
+              </span>
+            </label>
+            <input id="imageInput" class="hidden" type="file" accept="image/*">
+            <div id="fileMeta" class="file-meta">未选择图片</div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">必须参数</div>
+          <div class="field">
+            <label for="spacing">网点间距 <span id="spacingValue" class="value">6</span></label>
+            <input id="spacing" type="range" min="1" max="10" step="0.1" value="6">
+          </div>
+          <div class="field">
+            <label for="maxDotSize">最大点大小 <span id="maxDotSizeValue" class="value">12</span></label>
+            <input id="maxDotSize" type="range" min="2" max="36" value="12">
+          </div>
+          <div class="field">
+            <label for="angle">网点角度 <span id="angleValue" class="value">15°</span></label>
+            <input id="angle" type="range" min="-45" max="45" value="15">
+          </div>
+          <div class="switch-row">
+            <label for="invert">明暗反转</label>
+            <input id="invert" type="checkbox">
+          </div>
+          <div class="field">
+            <label for="colorMode">颜色模式</label>
+            <select id="colorMode">
+              <option value="blackWhite">黑白</option>
+              <option value="original">原图色</option>
+              <option value="singleColor">单色</option>
+            </select>
+          </div>
+          <div id="singleColorField" class="field hidden">
+            <label for="singleColor">单色颜色</label>
+            <input id="singleColor" type="color" value="#1556C8">
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">高级设置</div>
+          <div class="inline">
+            <div class="field">
+              <label for="dotShape">点形状</label>
+              <select id="dotShape">
+                <option value="circle">圆点</option>
+                <option value="square">方点</option>
+              </select>
+            </div>
+            <div class="field hidden">
+              <label for="backgroundColor">背景色</label>
+              <input id="backgroundColor" type="color" value="#F7F5EE">
+            </div>
+          </div>
+          <div class="field">
+            <label for="contrast">对比度 <span id="contrastValue" class="value">1.2</span></label>
+            <input id="contrast" type="range" min="0.5" max="2.5" step="0.05" value="1.2">
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="exportPng" class="export" type="button" disabled>导出 PNG</button>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <div class="stage-bar">
+        <div class="stage-title">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 5.5h16M4 12h16M4 18.5h16" stroke="#98A2B3" stroke-width="1"/>
+            <circle cx="7" cy="5.5" r="2" fill="#111722"/>
+            <circle cx="12" cy="12" r="2.7" fill="#1556C8"/>
+            <circle cx="17" cy="18.5" r="1.4" fill="#111722"/>
+          </svg>
+          Live Halftone Preview
+        </div>
+        <div id="stageMeta" class="stage-meta">等待图片上传</div>
+      </div>
+      <div class="preview">
+        <div class="canvas-shell" id="canvasShell">
+          <canvas id="previewCanvas" width="1000" height="1000"></canvas>
+          <!-- 空状态已删除，直接显示棋盘格背景 -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * @typedef {"circle" | "square"} DotShape
+     * @typedef {"blackWhite" | "original" | "singleColor"} ColorMode
+     *
+     * @typedef {Object} HalftoneConfig
+     * @property {number} spacing
+     * @property {number} maxDotSize
+     * @property {number} angle
+     * @property {number} contrast
+     * @property {boolean} invert
+     * @property {DotShape} dotShape
+     * @property {ColorMode} colorMode
+     * @property {string} singleColor
+     * @property {string} backgroundColor
+     */
+
+    /** @type {HalftoneConfig} */
+    const defaultHalftoneConfig = {
+      spacing: 6,
+      maxDotSize: 12,
+      angle: 15,
+      contrast: 1.2,
+      invert: false,
+      dotShape: "circle",
+      colorMode: "blackWhite",
+      singleColor: "#1556C8",
+      backgroundColor: "#F7F5EE"
+    };
+
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const canvasShell = document.getElementById("canvasShell");
+    const emptyState = document.getElementById("emptyState");
+    const fileMeta = document.getElementById("fileMeta");
+    const stageMeta = document.getElementById("stageMeta");
+    const exportButton = document.getElementById("exportPng");
+
+    const controls = {
+      imageInput: document.getElementById("imageInput"),
+      spacing: document.getElementById("spacing"),
+      maxDotSize: document.getElementById("maxDotSize"),
+      angle: document.getElementById("angle"),
+      contrast: document.getElementById("contrast"),
+      invert: document.getElementById("invert"),
+      dotShape: document.getElementById("dotShape"),
+      colorMode: document.getElementById("colorMode"),
+      singleColor: document.getElementById("singleColor"),
+      backgroundColor: document.getElementById("backgroundColor")
+    };
+
+    const readouts = {
+      spacing: document.getElementById("spacingValue"),
+      maxDotSize: document.getElementById("maxDotSizeValue"),
+      angle: document.getElementById("angleValue"),
+      contrast: document.getElementById("contrastValue")
+    };
+
+    let loadedImage = null;
+    let objectUrl = "";
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      return {
+        r: parseInt(clean.slice(0, 2), 16),
+        g: parseInt(clean.slice(2, 4), 16),
+        b: parseInt(clean.slice(4, 6), 16)
+      };
+    }
+
+    function fitSize(width, height, maxSide) {
+      const scale = Math.min(1, maxSide / Math.max(width, height));
+      return {
+        width: Math.max(1, Math.round(width * scale)),
+        height: Math.max(1, Math.round(height * scale))
+      };
+    }
+
+    function readConfig() {
+      return {
+        spacing: Number(controls.spacing.value),
+        maxDotSize: Number(controls.maxDotSize.value),
+        angle: Number(controls.angle.value),
+        contrast: Number(controls.contrast.value),
+        invert: controls.invert.checked,
+        dotShape: controls.dotShape.value,
+        colorMode: controls.colorMode.value,
+        singleColor: controls.singleColor.value,
+        backgroundColor: controls.backgroundColor.value
+      };
+    }
+
+    function updateReadouts() {
+      readouts.spacing.textContent = controls.spacing.value;
+      readouts.maxDotSize.textContent = controls.maxDotSize.value;
+      readouts.angle.textContent = `${controls.angle.value}°`;
+      readouts.contrast.textContent = Number(controls.contrast.value).toFixed(2).replace(/0$/, "").replace(/\.$/, "");
+      document.getElementById("singleColorField").classList.toggle("hidden", controls.colorMode.value !== "singleColor");
+      canvasShell.style.background = "transparent";
+    }
+
+    /**
+     * Render a halftone image using luminance-based grid sampling.
+     * @param {CanvasRenderingContext2D} targetCtx
+     * @param {HTMLImageElement | ImageBitmap} image
+     * @param {HalftoneConfig} config
+     */
+    function renderHalftone(targetCtx, image, config) {
+      const width = targetCtx.canvas.width;
+      const height = targetCtx.canvas.height;
+      const spacing = Math.max(0.1, config.spacing);
+      const maxDotSize = Math.max(1, config.maxDotSize);
+      const angle = config.angle * Math.PI / 180;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const cx = width / 2;
+      const cy = height / 2;
+
+      const sourceCanvas = document.createElement("canvas");
+      sourceCanvas.width = width;
+      sourceCanvas.height = height;
+      const sourceCtx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+      sourceCtx.drawImage(image, 0, 0, width, height);
+      const pixels = sourceCtx.getImageData(0, 0, width, height).data;
+      const single = hexToRgb(config.singleColor);
+
+      targetCtx.clearRect(0, 0, width, height);
+
+      targetCtx.save();
+      targetCtx.translate(cx, cy);
+      targetCtx.rotate(angle);
+
+      const diagonal = Math.ceil(Math.hypot(width, height));
+      const start = -diagonal / 2;
+      const end = diagonal / 2;
+      const skip = Math.max(0.15, spacing * 0.035);
+
+      for (let gy = start; gy <= end; gy += spacing) {
+        for (let gx = start; gx <= end; gx += spacing) {
+          const rotatedX = gx * cos - gy * sin + cx;
+          const rotatedY = gx * sin + gy * cos + cy;
+
+          if (rotatedX < 0 || rotatedX >= width || rotatedY < 0 || rotatedY >= height) continue;
+
+          const px = Math.floor(rotatedX);
+          const py = Math.floor(rotatedY);
+          const index = (py * width + px) * 4;
+          const r = pixels[index];
+          const g = pixels[index + 1];
+          const b = pixels[index + 2];
+          const a = pixels[index + 3] / 255;
+          if (a <= 0.01) continue;
+
+          const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+          const darkness = 1 - luminance / 255;
+          const value = config.invert ? luminance / 255 : darkness;
+          const adjusted = Math.pow(clamp(value, 0, 1), config.contrast);
+          const dotSize = adjusted * maxDotSize * a;
+          if (dotSize < skip) continue;
+
+          if (config.colorMode === "original") {
+            targetCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${Math.max(0.2, a)})`;
+          } else if (config.colorMode === "singleColor") {
+            targetCtx.fillStyle = `rgba(${single.r}, ${single.g}, ${single.b}, ${Math.max(0.24, a)})`;
+          } else {
+            targetCtx.fillStyle = `rgba(17, 23, 34, ${Math.max(0.28, a)})`;
+          }
+
+          targetCtx.beginPath();
+          if (config.dotShape === "square") {
+            const half = dotSize / 2;
+            targetCtx.rect(gx - half, gy - half, dotSize, dotSize);
+          } else {
+            targetCtx.arc(gx, gy, dotSize / 2, 0, Math.PI * 2);
+          }
+          targetCtx.fill();
+        }
+      }
+
+      targetCtx.restore();
+    }
+
+    function render() {
+      updateReadouts();
+      if (!loadedImage) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      renderHalftone(ctx, loadedImage, readConfig());
+      emptyState.classList.add("hidden");
+      exportButton.disabled = false;
+    }
+
+    function exportCanvasAsPNG(targetCanvas) {
+      const link = document.createElement("a");
+      link.download = `halftone-${Date.now()}.png`;
+      link.href = targetCanvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function loadImageFromFile(file) {
+      if (!file) return;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+
+      const image = new Image();
+      image.onload = () => {
+        const fitted = fitSize(image.naturalWidth, image.naturalHeight, 1400);
+        canvas.width = fitted.width;
+        canvas.height = fitted.height;
+        loadedImage = image;
+        canvasShell.style.aspectRatio = `${fitted.width} / ${fitted.height}`;
+        fileMeta.textContent = `${file.name} · ${image.naturalWidth} × ${image.naturalHeight}px`;
+        stageMeta.textContent = `${fitted.width} × ${fitted.height}px / Canvas preview`;
+        render();
+      };
+      image.onerror = () => {
+        loadedImage = null;
+        fileMeta.textContent = "图片加载失败，请换一张图片";
+        stageMeta.textContent = "等待图片上传";
+        exportButton.disabled = true;
+      };
+      image.src = objectUrl;
+    }
+
+    controls.imageInput.addEventListener("change", (event) => {
+      loadImageFromFile(event.target.files[0]);
+    });
+
+    for (const [key, control] of Object.entries(controls)) {
+      if (key === "imageInput") continue;
+      control.addEventListener("input", render);
+      control.addEventListener("change", render);
+    }
+
+    exportButton.addEventListener("click", () => {
+      if (!loadedImage) return;
+      render();
+      exportCanvasAsPNG(canvas);
+    });
+
+    window.defaultHalftoneConfig = defaultHalftoneConfig;
+    window.renderHalftone = renderHalftone;
+    window.exportCanvasAsPNG = exportCanvasAsPNG;
+
+    render();
+  </script>
+  <script>
+  /* 画板背景调色盘 */
+  (function() {
+    const preview = document.querySelector('.preview');
+    if (!preview) return;
+    preview.style.position = 'relative';
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:absolute;top:12px;right:12px;z-index:20;display:flex;align-items:center;gap:6px;';
+    const lbl = document.createElement('label');
+    lbl.title = '更改画板背景色';
+    lbl.style.cssText = 'width:30px;height:30px;border-radius:4px;cursor:pointer;background:rgba(30,30,30,0.75);border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.4);position:relative;backdrop-filter:blur(4px);';
+    lbl.innerHTML = '<input type="color" value="#000000" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none;flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01A1.49 1.49 0 0 1 12.64 19.5c0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z" stroke="rgba(255,255,255,0.75)" stroke-width="1.4" stroke-linecap="round"/><circle cx="6.5" cy="11.5" r="1.25" fill="rgba(255,255,255,0.75)"/><circle cx="9" cy="7.5" r="1.25" fill="rgba(255,255,255,0.75)"/><circle cx="14.5" cy="7" r="1.25" fill="rgba(255,255,255,0.75)"/><circle cx="17.5" cy="10" r="1.25" fill="rgba(255,255,255,0.75)"/></svg>';
+    const inp = lbl.querySelector('input');
+    const clr = document.createElement('button');
+    clr.title = '恢复棋盘格'; clr.textContent = '×';
+    clr.style.cssText = 'display:none;width:24px;height:24px;border-radius:4px;background:rgba(30,30,30,0.75);color:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.18);cursor:pointer;font-size:14px;line-height:1;backdrop-filter:blur(4px);';
+    function applyColor(c) {
+      preview.style.setProperty('background-color', c, 'important');
+      preview.style.setProperty('background-image', 'none', 'important');
+      clr.style.display = 'flex';
+      lbl.style.border = '2px solid ' + c;
+      lbl.style.boxShadow = '0 0 0 1px ' + c;
+    }
+    function resetColor() {
+      preview.style.removeProperty('background-color');
+      preview.style.removeProperty('background-image');
+      clr.style.display = 'none';
+      lbl.style.border = '1px solid rgba(255,255,255,0.18)';
+      lbl.style.boxShadow = '0 2px 8px rgba(0,0,0,0.4)';
+      inp.value = '#000000';
+    }
+    inp.addEventListener('input', function(e) { applyColor(e.target.value); });
+    inp.addEventListener('change', function(e) { applyColor(e.target.value); });
+    clr.addEventListener('click', resetColor);
+    wrap.appendChild(lbl); wrap.appendChild(clr); preview.appendChild(wrap);
+  })();
+  </script>
+    <script src="../shared/morphbox-bridge.js"></script>
+    <script>
+    /* postMessage bridge for shell export/code commands */
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'mb:export' && d.format === 'png') {
+        // Trigger existing export
+        const btn = document.querySelector('button[onclick*="export"], button[id*="export"], button[id*="Export"]');
+        if (btn) btn.click();
+        else if (typeof exportPng === 'function') exportPng();
+      } else if (d.type === 'mb:copyCode') {
+        // Copy canvas as data-URL CSS background snippet
+        const canvas = document.querySelector('.preview canvas') || document.querySelector('canvas');
+        if (!canvas) return;
+        const dataUrl = canvas.toDataURL('image/png');
+        const w = canvas.width, h = canvas.height;
+        const code = `.halftone-bg {\n  width: ${w}px;\n  height: ${h}px;\n  background-image: url("${dataUrl}");\n  background-size: cover;\n}`;
+        navigator.clipboard.writeText(code).then(() => {
+          window.parent.postMessage({ type:'mb:toast', msg:'CSS 代码已复制到剪贴板' }, '*');
+        }).catch(() => {
+          const ta = document.createElement('textarea'); ta.value = code;
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+          window.parent.postMessage({ type:'mb:toast', msg:'CSS 代码已复制' }, '*');
+        });
+      }
+    });
+    </script>
+</body>
+</html>

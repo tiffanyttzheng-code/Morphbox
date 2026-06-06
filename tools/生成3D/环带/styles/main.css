@@ -1,0 +1,1869 @@
+/* ── 源文件 main.css（功能完整保留）+ MorphBox 最小化适配 ── */
+:root {
+      --panel-width: 300px;   /* MorphBox：300px，源文件原值 366px */
+      --mobile-panel-height: 320px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0a0a;
+      color: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .control-panel {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--panel-width);
+      padding: 0;          /* MorphBox header 自带 padding，panel 不再加顶部 */
+      overflow-y: auto;
+      border-right: none;
+      background: #0a0a0a;
+      z-index: 10;
+    }
+
+    /* MorphBox 面板头 padding */
+    .control-panel-body {
+      padding: 14px 16px 20px;
+    }
+
+    .panel-title {
+      margin: 0 0 24px 1px;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 16px;
+      letter-spacing: 0.02em;
+    }
+
+    .panel-subtitle {
+      display: none;
+    }
+
+    .step-tab-bar,
+    .tab-bar,
+    .dock-tabs {
+      display: grid;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .tab-bar {
+      width: 100%;           /* 源文件 309px，适配 300px 面板 */
+      margin: 0 0 10px 0;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .step-tab-bar {
+      width: 100%;           /* 源文件 309px */
+      margin: 0 0 10px 0;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .dock-tabs {
+      width: fit-content;
+      grid-template-columns: repeat(3, auto);
+      margin-bottom: 12px;
+      pointer-events: auto;
+    }
+
+    button,
+    input,
+    select {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.055);
+      color: #fff;
+      font-size: 12px;
+    }
+
+    button {
+      height: 34px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .step-tab-button,
+    .tab-button,
+    .dock-tab {
+      border: none;
+      border-radius: 16px;
+      background: #0a0a0a;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 16px;
+      letter-spacing: 0;
+    }
+
+    .step-tab-button.active,
+    .tab-button.active,
+    .dock-tab.active {
+      background: #313131;
+      color: #fff;
+    }
+
+    .step-tab-button {
+      height: 35px;
+    }
+
+    .tab-button {
+      height: 29px;
+      border-radius: 14.5px;
+      font-size: 14px;
+    }
+
+    .step-panel {
+      display: none;
+      min-height: calc(100vh - 180px);  /* MorphBox header 约 160px，增加偏移 */
+    }
+
+    .step-panel.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .step-placeholder {
+      flex: 1 1 auto;
+      min-height: 490px;
+    }
+
+    .step1-workspace {
+      flex: 1 1 auto;
+      display: grid;
+      gap: 14px;
+      width: 100%;           /* 源文件 326px */
+      padding-bottom: 20px;
+    }
+
+    .unit-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 0 0 2px;
+    }
+
+    .unit-mode-button {
+      height: 29px;
+      border: none;
+      border-radius: 14.5px;
+      background: #0a0a0a;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .unit-mode-button.active {
+      background: #313131;
+      color: #fff;
+    }
+
+    .file-button {
+      position: relative;
+      display: flex;
+      height: 34px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .file-button input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .step-actions {
+      display: grid;
+      width: 100%;           /* 源文件 326px */
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 0;
+    }
+
+    .step-actions-row {
+      display: grid;
+      grid-template-columns: 1fr auto;  /* 源文件 197px 118px */
+      gap: 8px;
+    }
+
+    .step-action-button {
+      height: 35px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0;
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .step-action-button.add-preset {
+      display: grid;
+      place-items: center;
+      background: #5f5f5f;
+    }
+
+    .step-action-button.update-preview {
+      display: grid;
+      place-items: center;
+      background: #3a3a3a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .step-action-button img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+    }
+
+    .step-action-button.next-step {
+      display: block;
+    }
+
+    .export-row {
+      display: grid;
+      grid-template-columns: 118px auto;
+      gap: 12px;
+      align-items: center;
+      justify-content: start;
+    }
+
+    .export-button {
+      height: 35px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 5px;
+      background: #fff;
+      color: #000;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 0 12px;
+    }
+
+    .download-icon {
+      position: relative;
+      width: 16px;
+      height: 20px;
+      flex: 0 0 16px;
+    }
+
+    .download-icon::before {
+      position: absolute;
+      left: 6px;
+      top: 0;
+      width: 5px;
+      height: 12px;
+      background: #000;
+      content: "";
+    }
+
+    .download-icon::after {
+      position: absolute;
+      left: 0;
+      top: 8px;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 10px solid #000;
+      content: "";
+    }
+
+    .export-settings {
+      display: grid;
+      grid-template-columns: 72px 104px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .export-settings select,
+    .export-settings input {
+      height: 35px;
+      border-color: rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      background: #fff;
+      color: #000;
+      font-size: 14px;
+    }
+
+    .step2-bottom-actions {
+      display: grid;
+      gap: 10px;
+      width: 100%;           /* 源文件 min(486px,100%) */
+      padding: 0 0 20px 0;
+    }
+
+    .last-step-button {
+      display: block;
+      width: 100%;           /* 源文件 284px */
+      height: 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+
+    .last-step-button img {
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+    }
+
+    .video-export-settings {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      align-items: center;
+      justify-items: stretch;
+    }
+
+    .video-export-settings.hidden {
+      display: none;
+    }
+
+    .video-export-settings label {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .video-fps {
+      width: 72px;
+    }
+
+    .video-record-start {
+      height: 45px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      background: #3f3f3f;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 0 10px;
+    }
+
+    .video-record-start.recording {
+      border-color: rgba(255, 255, 255, 0.4);
+      background: #b32121;
+    }
+
+    .record-elapsed {
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .export-scale {
+      width: 72px;
+    }
+
+    .export-format {
+      width: 104px;
+    }
+
+    .step2-export {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    .export-settings .hidden {
+      display: none;
+    }
+
+    .dock-tab {
+      width: 90px;
+      height: 25px;
+      padding: 0 12px;
+      border-radius: 12.5px;
+      background: #0a0a0a;
+      font-size: 12px;
+    }
+
+    .dock-tab.active {
+      background: #646464;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .control-card {
+      margin-bottom: 14px;
+      padding: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .control-card h2 {
+      margin-bottom: 13px;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 12px;
+    }
+
+    .row:last-child {
+      margin-bottom: 0;
+    }
+
+    .row.full {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .subblock {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .range-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 66px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .angle-control {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 34px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-button {
+      width: 34px;
+      padding: 0;
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    .inline-check {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      accent-color: #fff;
+    }
+
+    input[type="range"] {
+      accent-color: #fff;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      height: 34px;
+      padding: 0 12px;
+    }
+
+    input[type="number"] {
+      appearance: textfield !important;
+      -webkit-appearance: none !important;
+      -moz-appearance: textfield !important;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      margin: 0;
+      appearance: none !important;
+      -webkit-appearance: none !important;
+    }
+
+    .hex-input {
+      height: 34px;
+      padding: 0 12px;
+      font-family: Consolas, "Courier New", monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .color-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 38px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-picker {
+      width: 38px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 17px;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    select option {
+      color: #000;
+      background: #fff;
+    }
+
+    .name-store-grid {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .name-store-grid.single-action {
+      grid-template-columns: 74px minmax(0, 1fr);
+    }
+
+    .name-store-grid button {
+      font-size: 11px;
+    }
+
+    .hint {
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .asset-source-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 28px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 12px;
+    }
+
+    .asset-source-row span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .asset-source-row button {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 14px;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .asset-mask-row {
+      margin-top: 10px;
+    }
+
+    .material-edit-button {
+      width: 100%;
+      height: 34px;
+      margin-top: 10px;
+      border-radius: 17px;
+      background: #2f2f2f;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 12px;
+    }
+
+    .stage {
+      position: fixed;
+      left: var(--panel-width);   /* 源文件 calc(--panel-width + 10px)，去掉偏移填满 */
+      top: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 0;
+      background: #0a0a0a;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.025) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.025) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.025) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.025) 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      overflow: hidden;
+    }
+
+    .material-editor-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .material-editor-overlay.hidden {
+      display: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    body.pipe-mode #unitAssetPanel {
+      display: none !important;
+    }
+
+    body.pipe-mode #unitConnectionRow,
+    body.pipe-mode #unitAnglePanel {
+      display: none !important;
+    }
+
+    .gradient-line {
+      position: absolute;
+      left: 24%;
+      top: 38%;
+      width: 260px;
+      height: 2px;
+      background: linear-gradient(90deg, #ff2d2d, #ffffff);
+      transform: rotate(-24deg);
+      transform-origin: 0 50%;
+      pointer-events: auto;
+    }
+
+    .gradient-handle {
+      position: absolute;
+      top: 50%;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: #111;
+      transform: translate(-50%, -50%);
+      cursor: grab;
+    }
+
+    .gradient-handle:active {
+      cursor: grabbing;
+    }
+
+    #gradientStart {
+      left: 0;
+    }
+
+    #gradientEnd {
+      left: 100%;
+    }
+
+    .material-panel {
+      position: absolute;
+      left: 28px;
+      top: 28px;
+      width: 252px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(18, 18, 18, 0.92);
+      color: #fff;
+      pointer-events: auto;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(12px);
+    }
+
+    .material-panel-header {
+      height: 38px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 28px;
+      align-items: center;
+      padding: 0 10px 0 14px;
+      cursor: move;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .material-panel-header button {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 14px;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .material-panel-body {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      font-size: 12px;
+    }
+
+    .material-row {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .material-view-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .material-view-row button {
+      height: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      background: #303030;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .material-view-row button.active {
+      border-color: rgba(255, 255, 255, 0.55);
+      background: #6b6b6b;
+      color: #ffffff;
+    }
+
+    .material-row input[type="color"] {
+      width: 100%;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+    }
+
+    .material-row input[type="range"],
+    .material-row select {
+      width: 100%;
+      height: 28px;
+    }
+
+    .material-apply-button {
+      height: 32px;
+      border-radius: 16px;
+      font-size: 12px;
+      background: #f0f0f0;
+      color: #000;
+    }
+
+    body.step1-active canvas {
+      cursor: grab;
+    }
+
+    body.step1-active canvas.dragging-unit {
+      cursor: grabbing;
+    }
+
+    .stage-pause-button {
+      position: fixed;
+      left: calc(var(--panel-width) + 16px);
+      top: 16px;
+      z-index: 9;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(10, 10, 10, 0.85);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 36px;
+      text-align: center;
+      box-shadow: none;
+      transform: none;
+    }
+
+    body.step1-active .stage-pause-button {
+      display: none;
+    }
+
+    body.step1-active .stage-tool-column {
+      display: none;
+    }
+
+    .stage-pause-button:hover {
+      background: #fff;
+      color: #111;
+    }
+
+    .stage-tool-column {
+      position: fixed;
+      left: calc(var(--panel-width) + 16px);
+      top: 16px;
+      z-index: 9;
+      display: grid;
+      gap: 6px;
+    }
+
+    .stage-tool-button {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: rgba(10, 10, 10, 0.85);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 36px;
+      text-align: center;
+      box-shadow: none;
+    }
+
+    .stage-tool-button:hover {
+      background: #fff;
+      color: #111;
+    }
+
+    .angle-view-button::before {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 2px;
+      height: 26px;
+      background: currentColor;
+      content: "";
+      transform: translate(-50%, -50%) rotate(-45deg);
+      transform-origin: center;
+    }
+
+    .angle-view-button::after {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      content: "";
+      transform: translate(-50%, -50%);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    canvas {
+      position: relative;
+      z-index: 1;
+      display: block;
+      cursor: default;
+    }
+
+    canvas.axis-editing {
+      cursor: crosshair;
+    }
+
+    .asset-dock {
+      position: fixed;
+      left: calc(var(--panel-width) + 16px);
+      right: 16px;
+      bottom: 16px;
+      height: 156px;
+      padding: 10px 14px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      background: rgba(10,10,10,0.75);
+      box-shadow: none;
+      z-index: 8;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .asset-dock.collapsed {
+      height: 25px;
+      padding: 0;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .dock-header {
+      position: absolute;
+      left: 0;
+      top: -34px;
+      display: flex;
+      gap: 13px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .asset-dock.collapsed .dock-header {
+      top: 0;
+    }
+
+    .dock-toggle {
+      width: 22px;
+      height: 20px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: transparent;
+    }
+
+    .dock-toggle::before {
+      display: block;
+      width: 0;
+      height: 0;
+      margin: -8px auto 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 13px solid #81D3FA;
+      content: "";
+      transition: transform 0.15s ease;
+    }
+
+    .dock-toggle:hover {
+      background: transparent !important;
+    }
+    .dock-toggle:hover::before {
+      transform: scale(1.2);
+    }
+
+    .asset-dock.collapsed .dock-toggle::before {
+      border-top: none;
+      border-bottom: 13px solid #81D3FA;
+    }
+
+    .dock-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 90px);
+      gap: 13px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      pointer-events: auto;
+    }
+
+    .dock-body {
+      height: 108px;
+      overflow: visible;
+      overflow-x: auto;
+      pointer-events: auto;
+    }
+
+    .asset-dock.collapsed .dock-body {
+      display: none;
+    }
+
+    .dock-grid {
+      display: flex;
+      flex-direction: row;
+      gap: 10px;
+      height: 95px;
+      align-items: stretch;
+    }
+
+    /* ── Card (filled) ── */
+    .asset-item {
+      position: relative;
+      flex-shrink: 0;
+      width: 161px;
+      height: 95px;
+      display: grid;
+      grid-template-columns: 68px 1fr;
+      grid-template-rows: 1fr;
+      gap: 8px;
+      padding: 10px 10px 8px 10px;
+      border-radius: 9px;
+      border: 1.5px solid transparent;
+      outline: none;
+      transition: border-color 140ms ease, background 140ms ease;
+      background: rgba(255,255,255,0.04);
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+
+    .asset-item.active {
+      background: rgba(129, 211, 250, 0.07);
+      border-color: #81D3FA;
+      outline: none;
+    }
+
+    /* ── Empty card: narrower, full-width preview ── */
+    .asset-item.empty {
+      width: 105px;
+      grid-template-columns: 1fr;
+      opacity: 0.55;
+      border-color: rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.02);
+    }
+
+    /* ── Preview (thumbnail area) ── */
+    .asset-preview {
+      position: relative;
+      width: 68px;
+      height: 50px;
+      border: none;
+      border-radius: 5px;
+      background: #404040;
+      flex-shrink: 0;
+    }
+
+    /* ── Preview wrap: column — thumbnail above, name below ── */
+    .asset-preview-wrap {
+      position: relative;
+      width: 68px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Empty card: preview fills full card width */
+    .asset-item.empty .asset-preview-wrap {
+      width: 100%;
+    }
+    .asset-item.empty .asset-preview {
+      width: 100%;
+      height: 70px;
+      background: transparent;
+    }
+
+    /* ── Delete × button — top-right of card ── */
+    .asset-delete {
+      position: absolute;
+      right: 5px;
+      top: 5px;
+      left: auto;
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.65);
+      color: rgba(255,255,255,0.85);
+      font-size: 13px;
+      line-height: 18px;
+      z-index: 3;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    /* ── Controls column (right side) ── */
+    .asset-control-stack {
+      display: grid;
+      grid-template-rows: 24px 24px;
+      gap: 6px;
+      width: auto;
+      padding-top: 4px;
+      align-content: start;
+    }
+
+    /* Fixed 2-column grid: icon(16px) | content(rest) — ensures eye & A are vertically aligned */
+    .asset-control-row {
+      display: grid;
+      grid-template-columns: 16px 1fr;
+      align-items: center;
+      column-gap: 4px;
+      height: 24px;
+    }
+
+    /* When row has 3 items (eye + pause on same row), override to 3-col */
+    .asset-control-row.row-icon-pair {
+      grid-template-columns: 16px 16px;
+      column-gap: 8px;
+    }
+
+    .asset-icon-button {
+      width: 16px;
+      height: 24px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12px;
+      line-height: 24px;
+      text-align: center;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .eye-icon {
+      position: relative;
+      display: block;
+      width: 13px;
+      height: 9px;
+      border: 1.5px solid currentColor;
+      border-radius: 50% / 60%;
+    }
+
+    .eye-icon::after {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      content: "";
+      transform: translate(-50%, -50%);
+    }
+
+    .asset-mini-input {
+      width: 46px;
+      height: 22px;
+      border: none;
+      border-bottom: 1px solid rgba(255,255,255,0.30);
+      border-radius: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 11px;
+      text-align: left;
+      padding: 0 0 1px 0;
+    }
+
+    .asset-mini-input {
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+
+    .asset-mini-input::-webkit-outer-spin-button,
+    .asset-mini-input::-webkit-inner-spin-button {
+      margin: 0;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .asset-preview::before,
+    .asset-preview::after {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      content: "";
+      transform: translate(-50%, -50%);
+    }
+
+    .preview-axis::before {
+      width: var(--axis-thickness, 2px);
+      height: 38px;
+      background: var(--asset-color, rgba(255, 255, 255, 0.82));
+      opacity: var(--asset-opacity, 0.82);
+      transform: translate(-50%, -50%) rotate(var(--axis-rotate, 34deg));
+    }
+
+    .preview-axis::after {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--asset-color, rgba(255, 255, 255, 0.92));
+      opacity: var(--asset-opacity, 0.9);
+    }
+
+    .preview-disk::before {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      background: radial-gradient(circle, var(--disk-inner, rgba(255,255,255,0.55)), var(--disk-outer, rgba(63,125,255,0.22)) 68%, rgba(255,255,255,0.03));
+      opacity: var(--disk-opacity, 0.72);
+    }
+
+    .preview-unit::before {
+      width: 32px;
+      height: 32px;
+      border: 1.5px solid rgba(255, 255, 255, 0.86);
+      border-right-color: transparent;
+      border-radius: 999px;
+      transform: translate(-50%, -50%) rotate(-28deg);
+    }
+
+    .asset-preview.has-image {
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: contain;
+    }
+
+    .asset-preview.has-image::before,
+    .asset-preview.has-image::after {
+      display: none;
+    }
+
+    .asset-preview.blank-preview::before,
+    .asset-preview.blank-preview::after {
+      display: none;
+    }
+
+    .asset-name {
+      position: absolute;
+      bottom: 7px;
+      left: 0;
+      right: 0;
+      width: auto;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.58);
+      font-size: 11px;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* ── Empty card: show straight + crosshair centered ── */
+    .asset-item.empty .asset-preview::before {
+      width: 1.5px;
+      height: 44%;
+      background: rgba(255,255,255,0.40);
+      border: none;
+      border-radius: 0;
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
+    .asset-item.empty .asset-preview::after {
+      width: 44%;
+      height: 1.5px;
+      background: rgba(255,255,255,0.40);
+      border: none;
+      border-radius: 0;
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
+
+    @media (max-width: 900px) {
+      .control-panel {
+        width: 100%;
+        height: var(--mobile-panel-height);
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .stage {
+        inset: var(--mobile-panel-height) 20px 20px 20px;
+      }
+
+      .asset-dock {
+        display: block;
+      }
+    }
+
+/* =======================================================
+ * MorphBox 主题覆盖 v2 —— 仅视觉，不动布局/ID/功能
+ * 将所有控件（按钮 / 拉条 / 输入 / 下拉 / 复选 / 取色 /
+ * 标签页 / 卡片 / 材质面板 / 舞台工具 / 资源坞）统一为
+ * MorphBox 硬朗直角风格：深色面、#7DD3FC 强调、Space Mono 标签。
+ * ======================================================= */
+
+:root {
+  --mb-bg: #0a0a0a;
+  --mb-surface: #131313;
+  --mb-surface-2: #1a1a1a;
+  --mb-surface-hover: #222222;
+  --mb-border: rgba(255,255,255,0.10);
+  --mb-border-strong: rgba(255,255,255,0.22);
+  --mb-text: #ffffff;
+  --mb-muted: rgba(255,255,255,0.55);
+  --mb-faint: rgba(255,255,255,0.30);
+  --mb-accent: #7DD3FC;
+  --mb-accent-soft: rgba(125,211,252,0.16);
+  --mb-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* 字体 */
+html, body { font-family: 'Inter', -apple-system, 'PingFang SC', sans-serif !important; }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 0; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- 面板头 ---------- */
+.tb-panel-head {
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid var(--mb-border);
+  flex-shrink: 0;
+}
+.tb-mark {
+  width: 56px; height: 38px;
+  display: block;
+  background: url("../../../../品牌/logo/mascot-cat.svg") no-repeat left center;
+  background-size: contain;
+  image-rendering: pixelated;
+  margin-bottom: 12px;
+}
+.tb-mark i { display: none; }
+.tb-mark i:nth-child(1), .tb-mark i:nth-child(3), .tb-mark i:nth-child(4) { background: var(--mb-text); }
+.tb-mark i:nth-child(2) { background: var(--mb-accent); }
+.tb-eyebrow { font-size: 10px; font-family: var(--mb-mono); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mb-accent); margin: 0 0 5px; }
+.tb-tool-title { margin: 0 0 3px; font-size: 18px; font-weight: 800; line-height: 1.25; color: var(--mb-text); font-family: 'Inter', sans-serif; }
+.tb-tool-sub { margin: 0 0 8px; font-family: var(--mb-mono); font-size: 10px; color: var(--mb-muted); letter-spacing: .04em; }
+.tb-desc { margin: 0; font-size: 12px; line-height: 1.5; color: var(--mb-muted); font-family: 'Inter', sans-serif; }
+
+/* ---------- 卡片 ---------- */
+.control-card {
+  background: var(--mb-surface) !important;
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  padding: 14px !important;
+}
+.control-card h2 {
+  font-family: var(--mb-mono) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--mb-muted) !important;
+}
+.subblock { border-top: 1px solid var(--mb-border) !important; }
+.row, .row > label, .inline-check, .asset-source-row, .material-row, .video-export-settings label {
+  color: var(--mb-text) !important;
+}
+.hint { color: var(--mb-faint) !important; }
+
+/* ---------- 文本 / 数字 / 下拉 输入 ---------- */
+.control-panel input[type="text"],
+.control-panel input[type="number"],
+.control-panel select,
+.hex-input,
+.material-panel input[type="text"],
+.material-panel select {
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  color: var(--mb-text) !important;
+  font-size: 12px !important;
+  transition: border-color .15s, box-shadow .15s !important;
+}
+.control-panel input[type="text"]:focus,
+.control-panel input[type="number"]:focus,
+.control-panel select:focus,
+.hex-input:focus,
+.material-panel input[type="text"]:focus,
+.material-panel select:focus {
+  border-color: var(--mb-accent) !important;
+  box-shadow: 0 0 0 1px var(--mb-accent-soft) !important;
+}
+/* 数值微调框（拉条右侧）用 mono + 强调色 */
+.range-pair input[type="text"],
+.range-pair input[type="number"] {
+  font-family: var(--mb-mono) !important;
+  color: var(--mb-accent) !important;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+.hex-input { font-family: var(--mb-mono) !important; color: var(--mb-text) !important; }
+
+/* 下拉箭头：MorphBox 强调色 chevron */
+.control-panel select,
+.material-panel select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%237DD3FC' stroke-width='1.4' fill='none'/></svg>") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 9px center !important;
+  padding-right: 26px !important;
+}
+.control-panel select option,
+.material-panel select option { background: var(--mb-surface); color: var(--mb-text); }
+
+/* ---------- 拉条 ---------- */
+input[type="range"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100% !important;
+  height: 22px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  cursor: pointer;
+  accent-color: var(--mb-accent);
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px; background: var(--mb-border-strong); border-radius: 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px; margin-top: -5px;
+  background: var(--mb-accent); border: 0; border-radius: 0;
+  transition: transform .1s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+input[type="range"]::-moz-range-track { height: 2px; background: var(--mb-border-strong); border: 0; }
+input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 0; background: var(--mb-accent); }
+
+/* ---------- 复选框（方形 + 强调勾） ---------- */
+input[type="checkbox"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 15px !important;
+  height: 15px !important;
+  border: 1px solid var(--mb-border-strong) !important;
+  background: var(--mb-surface-2) !important;
+  border-radius: 0 !important;
+  position: relative;
+  cursor: pointer;
+}
+input[type="checkbox"]:checked {
+  background: var(--mb-accent) !important;
+  border-color: var(--mb-accent) !important;
+}
+input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute; inset: 2px;
+  background: #000;
+  clip-path: polygon(20% 50%, 0 70%, 40% 100%, 100% 30%, 80% 10%, 40% 60%);
+}
+
+/* ---------- 取色器 ---------- */
+.color-picker,
+.material-row input[type="color"] {
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  background: var(--mb-surface-2) !important;
+}
+
+/* ---------- 普通按钮（面板内通用） ---------- */
+.control-panel button {
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  color: var(--mb-text) !important;
+  transition: border-color .15s, background .15s, color .15s !important;
+}
+.control-panel button:hover {
+  background: var(--mb-surface-hover) !important;
+  border-color: var(--mb-accent) !important;
+  color: var(--mb-accent) !important;
+}
+
+/* ---------- 标签页（STEP / 轴线·圆盘 / 模式 / 资源坞） ---------- */
+.control-panel .step-tab-button,
+.control-panel .tab-button,
+.control-panel .unit-mode-button,
+.asset-dock .dock-tab {
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  color: var(--mb-muted) !important;
+  font-weight: 600 !important;
+}
+.control-panel .step-tab-button:hover,
+.control-panel .tab-button:hover,
+.control-panel .unit-mode-button:hover,
+.asset-dock .dock-tab:hover {
+  color: var(--mb-text) !important;
+  border-color: var(--mb-border-strong) !important;
+}
+.control-panel .step-tab-button.active,
+.control-panel .tab-button.active,
+.control-panel .unit-mode-button.active,
+.asset-dock .dock-tab.active {
+  background: #fff !important;
+  border-color: #fff !important;
+  color: #000 !important;
+  font-weight: 700 !important;
+}
+/* STEP1/STEP2 为拉丁短词 → mono 大写；其余含中文保持 Inter */
+.control-panel .step-tab-button {
+  font-family: var(--mb-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+}
+.control-panel .tab-button,
+.control-panel .unit-mode-button { font-size: 12px !important; }
+.asset-dock .dock-tab { font-size: 11px !important; }
+
+/* ---------- 文件上传按钮 ---------- */
+.file-button {
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  color: var(--mb-text) !important;
+  font-size: 12px !important;
+  transition: border-color .15s, color .15s !important;
+}
+.file-button:hover { border-color: var(--mb-accent) !important; color: var(--mb-accent) !important; }
+
+/* ---------- 材质编辑入口按钮（次要） ---------- */
+.control-panel .material-edit-button {
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  color: var(--mb-text) !important;
+  font-size: 12px !important;
+}
+.control-panel .material-edit-button:hover {
+  background: var(--mb-surface-hover) !important;
+  border-color: var(--mb-accent) !important;
+  color: var(--mb-accent) !important;
+}
+
+/* ---------- 更新预览（次要按钮） ---------- */
+.control-panel .step-action-button.update-preview {
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  color: var(--mb-text) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+.control-panel .step-action-button.update-preview:hover {
+  border-color: var(--mb-accent) !important;
+  color: var(--mb-accent) !important;
+}
+
+/* ---------- NEXT / LAST STEP：隐藏旧图片，改 MorphBox 直角文字按钮 ---------- */
+.control-panel .step-action-button.next-step,
+.control-panel .last-step-button {
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border-strong) !important;
+  border-radius: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.control-panel .step-action-button.next-step img,
+.control-panel .last-step-button img { display: none !important; }
+.control-panel .step-action-button.next-step::after {
+  content: "NEXT STEP  →";
+  font-family: var(--mb-mono); font-size: 11px; font-weight: 700;
+  letter-spacing: 0.12em; color: var(--mb-text);
+}
+.control-panel .last-step-button::after {
+  content: "←  LAST STEP";
+  font-family: var(--mb-mono); font-size: 11px; font-weight: 700;
+  letter-spacing: 0.12em; color: var(--mb-text);
+}
+.control-panel .step-action-button.next-step:hover,
+.control-panel .last-step-button:hover { border-color: var(--mb-accent) !important; }
+.control-panel .step-action-button.next-step:hover::after,
+.control-panel .last-step-button:hover::after { color: var(--mb-accent); }
+
+/* ---------- 导出按钮（主操作，白底） ---------- */
+.control-panel .export-button {
+  background: #fff !important;
+  border: 1px solid #fff !important;
+  border-radius: 0 !important;
+  color: #000 !important;
+  font-family: var(--mb-mono) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+.control-panel .export-button:hover {
+  background: var(--mb-accent) !important;
+  border-color: var(--mb-accent) !important;
+  color: #000 !important;
+}
+/* 导出设置下拉/输入 → 深色直角 */
+.control-panel .export-settings select,
+.control-panel .export-settings input {
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border) !important;
+  border-radius: 0 !important;
+  color: var(--mb-text) !important;
+  font-size: 12px !important;
+}
+/* 录制按钮 */
+.control-panel .video-record-start { border-radius: 0 !important; }
+.control-panel .video-record-start.recording {
+  background: #b32121 !important;
+  border-color: rgba(255,255,255,0.4) !important;
+  color: #fff !important;
+}
+
+/* ---------- 材质面板 ---------- */
+.material-panel {
+  border-radius: 0 !important;
+  border: 1px solid var(--mb-border) !important;
+  background: rgba(19,19,19,0.96) !important;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.45) !important;
+}
+.material-panel-header { border-bottom: 1px solid var(--mb-border) !important; }
+.material-panel-header button { border-radius: 0 !important; background: var(--mb-surface-2) !important; border: 1px solid var(--mb-border) !important; }
+.material-panel-header button:hover { border-color: var(--mb-accent) !important; color: var(--mb-accent) !important; }
+.material-view-row button {
+  border-radius: 0 !important;
+  background: var(--mb-surface-2) !important;
+  border: 1px solid var(--mb-border) !important;
+  color: var(--mb-text) !important;
+  font-weight: 600 !important;
+}
+.material-view-row button.active {
+  background: #fff !important;
+  border-color: #fff !important;
+  color: #000 !important;
+}
+.material-apply-button {
+  border-radius: 0 !important;
+  background: #fff !important;
+  border: 1px solid #fff !important;
+  color: #000 !important;
+  font-family: var(--mb-mono) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+}
+.material-apply-button:hover { background: var(--mb-accent) !important; border-color: var(--mb-accent) !important; }
+
+/* ---------- 舞台工具按钮 ---------- */
+.stage-tool-button,
+.stage-pause-button {
+  border-radius: 0 !important;
+  background: rgba(10,10,10,0.85) !important;
+  border: 1px solid var(--mb-border) !important;
+}
+.stage-tool-button:hover,
+.stage-pause-button:hover {
+  background: #fff !important;
+  color: #111 !important;
+  border-color: #fff !important;
+}
+
+/* ---------- 资源坞 ---------- */
+.asset-dock {
+  border-radius: 0 !important;
+  border: 1px solid var(--mb-border) !important;
+  background: rgba(10,10,10,0.80) !important;
+}
+.asset-item { border-radius: 9px !important; outline: none !important; }
+.asset-preview { border-radius: 6px !important; }
+.asset-item.active { border-color: #81D3FA !important; outline: none !important; }
+
+/* =======================================================
+ * 布局调整 —— 仅改栅格比例/排布，不动任何 ID/功能
+ * ======================================================= */
+
+/* (1) NEXT STEP : 更新预览图 = 6 : 4 —— NEXT STEP 收窄，更新按钮不再被挤出 */
+.control-panel .step-actions-row {
+  grid-template-columns: 6fr 4fr !important;
+  gap: 8px !important;
+}
+.control-panel .step-action-button.update-preview {
+  white-space: nowrap !important;
+  padding: 0 8px !important;
+}
+
+/* (2) 专门的导出区：EXPORT 主按钮整行置顶，1x / PNG 设置移到其下方 */
+.control-panel .export-row {
+  display: grid !important;
+  grid-template-columns: 1fr !important;   /* 单列堆叠 */
+  gap: 10px !important;
+  margin-top: 4px !important;
+  padding-top: 14px !important;
+  border-top: 1px solid var(--mb-border) !important;  /* 与上方步骤操作分隔成独立导出区 */
+}
+/* 导出区小标题 */
+.control-panel .export-row::before {
+  content: "导出 · EXPORT";
+  font-family: var(--mb-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mb-muted);
+}
+.control-panel .export-button {
+  width: 100% !important;     /* 整行 */
+}
+.control-panel .export-settings {
+  grid-template-columns: 1fr 1fr !important;  /* 1x | PNG 等宽并排，位于按钮下方 */
+  gap: 8px !important;
+}
+.control-panel .export-scale,
+.control-panel .export-format { width: 100% !important; }
+/* 视频导出设置仍跨整行 */
+.control-panel .video-export-settings { grid-column: 1 / -1 !important; }
+
+/* =======================================================
+ * 日间（浅色）模式 —— html.theme-light
+ * 复用 MorphBox 令牌：翻转 --mb-* + 修正硬编码深色处。
+ * 与其它工具（tool-base.css 的 theme-light）配色一致。
+ * ======================================================= */
+html.theme-light {
+  --mb-bg: #ffffff;
+  --mb-surface: #ffffff;
+  --mb-surface-2: #f6f5f0;
+  --mb-surface-hover: #ecece6;
+  --mb-border: rgba(0,0,0,0.10);
+  --mb-border-strong: rgba(0,0,0,0.22);
+  --mb-text: #111111;
+  --mb-muted: rgba(0,0,0,0.55);
+  --mb-faint: rgba(0,0,0,0.32);
+  --mb-accent: #0284C7;
+  --mb-accent-soft: rgba(2,132,199,0.10);
+}
+
+/* 整体底色 */
+html.theme-light body { background: var(--mb-bg); color: var(--mb-text); }
+html.theme-light .control-panel { background: var(--mb-bg) !important; }
+
+/* 基础 button/input/select（源文件硬编码 → 浅色 surface，提高优先级压过暗色 !important 规则） */
+html.theme-light .control-panel button,
+html.theme-light .control-panel input,
+html.theme-light .control-panel select,
+html.theme-light .control-panel .step-tab-button,
+html.theme-light .control-panel .tab-button,
+html.theme-light .control-panel .unit-mode-button,
+html.theme-light .control-panel .file-button,
+html.theme-light .asset-dock .dock-tab {
+  background: #f6f5f0 !important;
+  border-color: rgba(0,0,0,0.10) !important;
+  color: #111111 !important;
+}
+html.theme-light .control-panel button:hover,
+html.theme-light .control-panel .file-button:hover { background: #ecece6 !important; }
+
+/* 激活态：浅色模式用深底白字 */
+html.theme-light .control-panel .step-tab-button.active,
+html.theme-light .control-panel .tab-button.active,
+html.theme-light .control-panel .unit-mode-button.active,
+html.theme-light .asset-dock .dock-tab.active,
+html.theme-light .material-view-row button.active {
+  background: #111111 !important;
+  border-color: #111111 !important;
+  color: #ffffff !important;
+}
+
+/* 主操作按钮（EXPORT / 应用材质）：浅色模式深底白字 */
+html.theme-light .control-panel .export-button,
+html.theme-light .material-apply-button {
+  background: #111111 !important;
+  border-color: #111111 !important;
+  color: #ffffff !important;
+}
+html.theme-light .control-panel .export-button:hover,
+html.theme-light .material-apply-button:hover {
+  background: #0284C7 !important;
+  border-color: #0284C7 !important;
+  color: #ffffff !important;
+}
+/* EXPORT 下载图标在浅色模式下用白色（源文件硬编码黑色） */
+html.theme-light .download-icon::before { background: #fff !important; }
+html.theme-light .download-icon::after { border-top-color: #fff !important; }
+
+/* 复选框勾：浅色模式用白色（深底 accent 上） */
+html.theme-light input[type="checkbox"]:checked::after { background: #fff !important; }
+
+/* 下拉 chevron：浅色模式换成深色箭头（补全 color/repeat/position，避免被上面的 background 简写重置成平铺） */
+html.theme-light .control-panel select,
+html.theme-light .material-panel select {
+  background-color: #f6f5f0 !important;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' stroke='%230284C7' stroke-width='1.4' fill='none'/></svg>") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 9px center !important;
+}
+
+/* 舞台 / 画布：浅色棋盘格 */
+html.theme-light .stage {
+  background: #ffffff !important;
+  background-image: none !important;
+}
+
+/* 舞台工具按钮 */
+html.theme-light .stage-tool-button,
+html.theme-light .stage-pause-button {
+  background: rgba(255,255,255,0.9) !important;
+  border-color: var(--mb-border) !important;
+  color: var(--mb-text) !important;
+}
+html.theme-light .stage-tool-button:hover,
+html.theme-light .stage-pause-button:hover {
+  background: var(--mb-text) !important;
+  color: #fff !important;
+  border-color: var(--mb-text) !important;
+}
+
+/* 资源坞 / 材质面板：浅色玻璃 */
+html.theme-light .asset-dock { background: rgba(255,255,255,0.82) !important; }
+html.theme-light .material-panel {
+  background: rgba(255,255,255,0.97) !important;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.18) !important;
+}
+
+/* 取色器边框 */
+html.theme-light .color-picker,
+html.theme-light .material-row input[type="color"] { background: var(--mb-surface-2) !important; }
+
+/* 滚动条（浅色） */
+html.theme-light ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.20); }
+
+/* ===== 统一改造（置于文件末尾以覆盖前面规则）=====
+   1) 隐藏工具内置导出，统一交给右侧“导出当前图层”
+   2) 上传按钮 → 虚线拖拽区，与其它工具一致
+   3) 拉条数值框 → 矩阵阵列下划线样式（透明底 + 强调色下划线 + 右对齐 mono） */
+.export-row, .control-panel .export-row { display: none !important; }
+
+.file-button {
+  border: 1px dashed var(--mb-border-strong, rgba(255,255,255,0.22)) !important;
+  border-radius: 0 !important;
+  background: var(--mb-surface-2) !important;
+  min-height: 56px !important;
+  height: auto !important;
+  padding: 14px 12px !important;
+  color: var(--mb-muted, rgba(255,255,255,0.6)) !important;
+  font-family: var(--mb-mono) !important;
+  font-size: 11px !important;
+  letter-spacing: .06em !important;
+}
+.file-button:hover {
+  border-color: var(--mb-accent) !important;
+  background: var(--mb-surface-hover, #1a1a1a) !important;
+  color: var(--mb-accent) !important;
+}
+
+.range-pair input[type="text"],
+.range-pair input[type="number"],
+.angle-control input[type="text"],
+.angle-control input[type="number"] {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--mb-accent) !important;
+  border-radius: 0 !important;
+  height: auto !important;
+  padding: 0 0 2px 0 !important;
+  text-align: right !important;
+  font-size: 11px !important;
+  box-shadow: none !important;
+}
+.range-pair input:focus,
+.angle-control input:focus {
+  box-shadow: none !important;
+  color: var(--mb-text) !important;
+  border-bottom-color: var(--mb-accent) !important;
+}

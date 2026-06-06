@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DotMatrix Pro - Figma 插件模拟器</title>
+    <!-- 使用 Tailwind CSS 加快 UI 搭建 + MorphBox tool base -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../shared/tool-base.css">
+    <style>
+        /* MorphBox dotmatrix tool reskin marker */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8; 
+        }
+        .canvas-container {
+            background-image: linear-gradient(45deg, #f0f0f0 25%, transparent 25%), 
+                              linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), 
+                              linear-gradient(45deg, transparent 75%, #f0f0f0 75%), 
+                              linear-gradient(-45deg, transparent 75%, #f0f0f0 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+    </style>
+<style>/* MorphBox dotmatrix override block: opener */
+        body { background: var(--tb-bg) !important; color: var(--tb-text) !important; }
+        /* Preview surface: unified MorphBox board */
+        .canvas-container {
+            background-color: var(--tb-canvas-bg) !important;
+            background-image:
+                linear-gradient(45deg, var(--tb-canvas-checker) 25%, transparent 25%),
+                linear-gradient(-45deg, var(--tb-canvas-checker) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, var(--tb-canvas-checker) 75%),
+                linear-gradient(-45deg, transparent 75%, var(--tb-canvas-checker) 75%) !important;
+            background-size: 18px 18px !important;
+            background-position: 0 0, 0 9px, 9px -9px, -9px 0 !important;
+        }
+        #canvasWrapper { background: transparent !important; border-color: var(--tb-border-strong) !important; }
+        input[type="number"], input[type="text"] { background: var(--tb-surface-2) !important; color: var(--tb-text) !important; border-color: var(--tb-border) !important; }
+        input[type="number"]:focus, input[type="text"]:focus { border-color: var(--tb-accent) !important; outline: none !important; }
+        select { background: var(--tb-surface-2) !important; color: var(--tb-text) !important; border-color: var(--tb-border) !important; }
+        select option { background: var(--tb-surface) !important; color: var(--tb-text) !important; }
+        input[type="range"] { -webkit-appearance: none !important; appearance: none !important; height: 22px !important; background: transparent !important; outline: none !important; }
+        input[type="range"]::-webkit-slider-runnable-track { height: 2px !important; background: var(--tb-border-strong) !important; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none !important; width: 12px !important; height: 12px !important; background: var(--tb-accent) !important; margin-top: -5px !important; border-radius: 0 !important; }
+        input[type="color"] { background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border) !important; }
+        label span[id$="Val"] { font-family: var(--tb-mono) !important; color: var(--tb-accent) !important; font-size: 11px !important; min-width: 44px; text-align: right; border-bottom: 1px solid var(--tb-accent); padding-bottom: 2px; }
+        input[type="checkbox"] { -webkit-appearance: none !important; appearance: none !important; width: 14px !important; height: 14px !important; background: var(--tb-surface-2) !important; border: 1px solid var(--tb-border-strong) !important; cursor: pointer !important; position: relative !important; border-radius: 0 !important; }
+        input[type="checkbox"]:checked { background: var(--tb-accent) !important; border-color: var(--tb-accent) !important; }
+        input[type="checkbox"]:checked::after { content: "" !important; position: absolute !important; inset: 1px !important; background: var(--tb-primary-fg) !important; clip-path: polygon(20% 50%, 0 70%, 40% 100%, 100% 30%, 80% 10%, 40% 60%) !important; }
+        #generateBtn { letter-spacing: 0.08em !important; font-family: var(--tb-mono) !important; text-transform: uppercase !important; font-size: 11px !important; }
+        .bg-gray-50 { background: var(--tb-surface-2) !important; }
+        /* ---- View splitting ---- */
+        body[data-view="panel"] { display: block !important; background: var(--tb-surface) !important; overflow: hidden !important; }
+        body[data-view="panel"] .tool-panel { width: 100% !important; height: 100vh !important; border-right: 0 !important; box-shadow: none !important; }
+        body[data-view="panel"] .tool-stage { display: none !important; }
+        body[data-view="canvas"] body, body[data-view="canvas"] html { background: transparent !important; }
+        body[data-view="canvas"] .tool-panel { display: none !important; }
+        body[data-view="canvas"] .h-12 { display: none !important; }
+        body[data-view="canvas"] .tool-stage { display: flex !important; width: 100vw !important; height: 100vh !important; }
+        body[data-view="canvas"] .canvas-container { padding: 0 !important; }
+        body[data-view="canvas"] #emptyState, body[data-view="canvas"] .empty-state { display: none !important; }
+        body[data-view="canvas"] main { display: flex !important; width: 100% !important; height: 100% !important; padding: 0 !important; background: transparent !important; }
+        /* ---- Extended theme overrides ---- */
+        .tool-panel { width: 300px !important; min-width: 300px !important; max-width: 300px !important; background: var(--tb-surface) !important; border-right-color: var(--tb-border) !important; box-shadow: none !important; }
+        .bg-white { background: var(--tb-surface-2) !important; }
+        .bg-gray-50, .bg-gray-100 { background: var(--tb-surface-2) !important; }
+        .border-gray-100, .border-gray-200, .border-gray-300 { border-color: var(--tb-border) !important; }
+        .text-gray-900, .text-gray-800 { color: var(--tb-text) !important; }
+        .text-gray-700, .text-gray-600, .text-gray-500 { color: var(--tb-text-muted) !important; }
+        .text-gray-400, .text-gray-300 { color: var(--tb-text-faint) !important; }
+        .text-blue-500, .text-blue-600, .text-blue-700 { color: var(--tb-accent) !important; }
+        .bg-blue-100 { background: var(--tb-accent-soft) !important; }
+        .rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-full, .rounded-2xl { border-radius: 0 !important; }
+        .shadow-sm, .shadow, .shadow-md, .shadow-lg { box-shadow: none !important; }
+        h1.font-bold, h2.font-semibold, h2.font-bold { color: var(--tb-text) !important; font-family: var(--tb-mono) !important; }
+        h2.uppercase { color: var(--tb-text-muted) !important; font-family: var(--tb-mono) !important; letter-spacing: 0.14em !important; }
+        label.block, label.text-xs { color: var(--tb-text-muted) !important; }
+        span[id$="Val"], span[id$="val"], span[id$="Value"] { color: var(--tb-accent) !important; font-family: var(--tb-mono) !important; }
+        .border-t { border-top-color: var(--tb-border) !important; }
+        .border-b { border-bottom-color: var(--tb-border) !important; }
+        /* ---- Flatten group sections (match halftone style) ---- */
+        .tool-panel .overflow-y-auto { padding: 0 !important; }
+        .tool-panel .space-y-6 > * + * { margin-top: 0 !important; }
+        .tool-panel .space-y-6 > div,
+        .tool-panel .space-y-6 > * { padding: 18px 22px !important; border-bottom: 1px solid var(--tb-border) !important; background: transparent !important; border-top: none !important; border-left: none !important; border-right: none !important; border-radius: 0 !important; }
+        .tool-panel .space-y-6 > *:last-child { border-bottom: none !important; }
+        .tool-panel h2 { font-family: var(--tb-mono) !important; font-size: 9.5px !important; letter-spacing: 0.16em !important; text-transform: uppercase !important; color: var(--tb-text-faint) !important; font-weight: 400 !important; margin-bottom: 14px !important; }
+        .tool-panel label.block { font-size: 12px !important; color: var(--tb-text) !important; display: flex !important; justify-content: space-between !important; align-items: baseline !important; margin-bottom: 7px !important; }
+        .tool-panel label.block span:last-child { font-family: var(--tb-mono) !important; font-size: 11px !important; color: var(--tb-accent) !important; }
+        /* Stage bar */
+        .tool-stage { background: transparent !important; }
+        .h-12 { background: var(--tb-surface) !important; border-bottom: 1px solid var(--tb-border) !important; }
+        /* Action footer */
+        .tool-panel .border-t.bg-gray-50 { background: var(--tb-surface-2) !important; border-top: 1px solid var(--tb-border) !important; padding: 14px 22px !important; }
+        /* Primary generate button */
+        #generateBtn { background: var(--tb-primary-bg) !important; color: var(--tb-primary-fg) !important; border-radius: 0 !important; letter-spacing: 0.08em !important; font-family: var(--tb-mono) !important; text-transform: uppercase !important; font-size: 11px !important; font-weight: 700 !important; transform: none !important; transition: background 0.15s !important; box-shadow: none !important; }
+        #generateBtn:hover { background: var(--tb-accent) !important; }
+        #generateBtn:active { transform: none !important; }
+        /* Info hint box */
+        .bg-blue-50 { background: var(--tb-accent-soft) !important; }
+        .border-blue-100 { border-color: rgba(125,211,252,0.32) !important; }
+        .text-blue-700, .text-blue-800 { color: var(--tb-accent) !important; }
+    </style>
+</head>
+<body class="bg-gray-100 h-screen flex overflow-hidden text-sm text-gray-800">
+
+    <!-- 左侧控制面板 -->
+    <div class="tool-panel w-80 bg-white border-r border-gray-200 flex flex-col h-full shadow-lg z-10">
+        <!-- 头部 -->
+        <div class="tb-panel-head">
+            <div class="tb-mark" aria-hidden="true">
+                <i></i><i></i><i></i><i></i>
+            </div>
+            <p class="tb-eyebrow">Generation Tool</p>
+            <h1>点阵生成器<span class="en">Dot Matrix</span></h1>
+            <p class="tb-desc">生成可自定义的点阵图案，支持多种点形状、渐变遮罩与交互式渐变效果。</p>
+        </div>
+
+        <!-- 滚动控制区 -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-6">
+            
+            <!-- 阵列设置 -->
+            <div class="space-y-3">
+                <h2 class="font-semibold text-gray-700 uppercase text-xs tracking-wider">画布与阵列设置 (Matrix)</h2>
+                
+                <div class="flex gap-2">
+                    <div class="flex-1">
+                        <label class="block text-xs text-gray-500 mb-1">阵列宽度 (px)</label>
+                        <input type="number" id="matrixWidth" value="500" class="w-full border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-blue-500">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs text-gray-500 mb-1">阵列高度 (px)</label>
+                        <input type="number" id="matrixHeight" value="500" class="w-full border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-blue-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 节点设置 -->
+            <div class="space-y-3 pt-3 border-t border-gray-100">
+                <h2 class="font-semibold text-gray-700 uppercase text-xs tracking-wider">单点设置 (Dots)</h2>
+                
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1 flex justify-between">
+                        <span>点形状 (Shape)</span>
+                    </label>
+                    <select id="dotShape" class="w-full border border-gray-300 rounded px-2 py-1.5 bg-white focus:outline-none focus:border-blue-500">
+                        <option value="circle">圆形 (Circle)</option>
+                        <option value="square">正方形 (Square)</option>
+                        <option value="triangle">三角形 (Triangle)</option>
+                        <option value="diamond">菱形 (Diamond)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1 flex justify-between">
+                        <span>点尺寸 (Size)</span>
+                        <span id="dotSizeVal">20px</span>
+                    </label>
+                    <input type="range" id="dotSize" min="2" max="100" value="20" class="w-full accent-blue-600">
+                </div>
+
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1 flex justify-between">
+                        <span>点间距 (Spacing)</span>
+                        <span id="dotSpacingVal">30px</span>
+                    </label>
+                    <input type="range" id="dotSpacing" min="5" max="150" value="30" class="w-full accent-blue-600">
+                </div>
+            </div>
+
+            <!-- 交互式渐变控制 -->
+            <div class="space-y-3 pt-3 border-t border-gray-100">
+                <h2 class="font-semibold text-gray-700 uppercase text-xs tracking-wider">交互式渐变/遮罩 (Interactive Tools)</h2>
+                
+                <div>
+                    <select id="interactiveMode" class="w-full border border-gray-300 rounded px-2 py-1.5 bg-white focus:outline-none focus:border-blue-500 mb-2">
+                        <option value="none">无局部渐变 (None)</option>
+                        <option value="linear">拖拽直线 (Linear Gradient)</option>
+                        <option value="circle">拖拽圆形区域 (Radial Circle)</option>
+                        <option value="square">拖拽方形区域 (Radial Square)</option>
+                    </select>
+                    <div class="bg-blue-50 text-blue-700 p-2 rounded text-xs leading-relaxed border border-blue-100">
+                        💡 <strong>操作提示：</strong><br>
+                        选择工具后，请在右侧画布中<strong>鼠标拖拽蓝色控制点</strong>，自由调节渐变的方向、位置和影响范围！
+                    </div>
+                </div>
+            </div>
+
+            <!-- 颜色与渐变设置 -->
+            <div class="space-y-3 pt-3 border-t border-gray-100">
+                <h2 class="font-semibold text-gray-700 uppercase text-xs tracking-wider">色彩与渐变 (Color & Gradient)</h2>
+                
+                <div>
+                    <label class="flex items-center gap-2 cursor-pointer mb-2">
+                        <input type="checkbox" id="useColorGradient" class="rounded text-blue-600 focus:ring-blue-500">
+                        <span class="text-sm font-medium">启用颜色渐变</span>
+                    </label>
+                    
+                    <div id="colorControls" class="grid grid-cols-2 gap-2 mt-2">
+                        <div class="color-start-container hidden">
+                            <label class="block text-xs text-gray-500 mb-1">起始颜色</label>
+                            <input type="color" id="colorStart" value="#000000" class="w-full h-8 rounded cursor-pointer p-0 border-0">
+                        </div>
+                        <div class="color-end-container hidden">
+                            <label class="block text-xs text-gray-500 mb-1">结束颜色</label>
+                            <input type="color" id="colorEnd" value="#3b82f6" class="w-full h-8 rounded cursor-pointer p-0 border-0">
+                        </div>
+                        <div class="color-solid-container col-span-2">
+                            <label class="block text-xs text-gray-500 mb-1">基础填充色</label>
+                            <input type="color" id="colorSolid" value="#ffffff" class="w-full h-8 rounded cursor-pointer p-0 border-0">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <label class="flex items-center gap-2 cursor-pointer mb-2">
+                        <input type="checkbox" id="useOpacityGradient" class="rounded text-blue-600 focus:ring-blue-500">
+                        <span class="text-sm font-medium">启用透明度渐变 (跟随上方交互)</span>
+                    </label>
+                    <div id="opacityControls" class="flex gap-2 mt-2 opacity-50 pointer-events-none transition-opacity">
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-500 mb-1 flex justify-between">
+                                <span>起始(核心区域)</span>
+                                <span id="opacityStartVal">100%</span>
+                            </label>
+                            <input type="range" id="opacityStart" min="0" max="100" value="100" class="w-full accent-blue-600">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-xs text-gray-500 mb-1 flex justify-between">
+                                <span>结束(边缘区域)</span>
+                                <span id="opacityEndVal">0%</span>
+                            </label>
+                            <input type="range" id="opacityEnd" min="0" max="100" value="0" class="w-full accent-blue-600">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 扰动 (进阶功能预览) -->
+            <div class="space-y-3 pt-3 border-t border-gray-100">
+                <h2 class="font-semibold text-gray-700 uppercase text-xs tracking-wider">随机扰动 (Jitter)</h2>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1 flex justify-between">
+                        <span>大小随机缩放</span>
+                        <span id="jitterSizeVal">0%</span>
+                    </label>
+                    <input type="range" id="jitterSize" min="0" max="100" value="0" class="w-full accent-purple-600">
+                    <p class="text-[10px] text-gray-400 mt-1">模拟 PRD 进阶功能：让点阵不再死板</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 底部操作区 -->
+        <div class="p-4 border-t border-gray-200 bg-gray-50">
+            <div class="flex items-center justify-between mb-3 text-xs text-gray-500">
+                <span>预估节点数: <strong id="nodeCount" class="text-gray-900">0</strong></span>
+                <span id="perfWarning" class="text-red-500 hidden font-medium">⚠️ 节点过多</span>
+            </div>
+            <button id="generateBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded transition-colors shadow-sm active:transform active:scale-95">
+                Export (导出透明 PNG)
+            </button>
+        </div>
+    </div>
+
+    <!-- 右侧：模拟 Figma 巨大的无限画布和实时预览 -->
+    <div class="tool-stage flex-1 relative bg-gray-100 overflow-hidden flex flex-col">
+        <!-- 顶部工具栏 -->
+        <div class="h-12 bg-white border-b border-gray-200 flex items-center px-4 justify-between shadow-sm z-10">
+            <div class="flex items-center gap-4 text-gray-500">
+                <span class="text-sm font-medium">画布预览 (Live Preview)</span>
+                <span class="text-xs">按住 Shift + 鼠标滚轮可左右滚动</span>
+            </div>
+            <div class="text-xs text-gray-400">
+                仅代表逻辑渲染，不含 Figma 原生 API
+            </div>
+        </div>
+
+        <!-- 画布渲染区 -->
+        <div class="flex-1 overflow-auto canvas-container relative flex items-center justify-center p-8" id="scrollArea">
+            <div class="relative bg-white shadow-md border border-gray-200" id="canvasWrapper">
+                <canvas id="previewCanvas" class="block"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM 元素获取
+        const canvas = document.getElementById('previewCanvas');
+        const ctx = canvas.getContext('2d', { alpha: true });
+        const wrapper = document.getElementById('canvasWrapper');
+
+        function syncInitialDotColorToBoard() {
+            const setColor = (id, value) => {
+                const input = document.getElementById(id);
+                input.value = value;
+                input.setAttribute('value', value);
+            };
+            const urlTheme = new URLSearchParams(location.search).get('theme');
+            if (document.documentElement.classList.contains('theme-light') || urlTheme === 'light') {
+                setColor('colorSolid', '#000000');
+                setColor('colorStart', '#000000');
+                setColor('colorEnd', '#333333');
+                if (typeof render === 'function') render();
+                return;
+            }
+            const boardColor = getComputedStyle(document.documentElement).getPropertyValue('--tb-canvas-bg').trim() || '#050505';
+            const hex = boardColor.startsWith('#') ? boardColor : '#050505';
+            const rgb = hex.length === 7
+                ? [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+                : [5, 5, 5];
+            const luminance = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+            const defaultDotColor = luminance > 0.5 ? '#000000' : '#ffffff';
+            setColor('colorSolid', defaultDotColor);
+            setColor('colorStart', defaultDotColor);
+            setColor('colorEnd', luminance > 0.5 ? '#333333' : '#d9f3ff');
+            if (typeof render === 'function') render();
+        }
+
+        // 输入控件
+        const inputs = {
+            width: document.getElementById('matrixWidth'),
+            height: document.getElementById('matrixHeight'),
+            shape: document.getElementById('dotShape'),
+            size: document.getElementById('dotSize'),
+            spacing: document.getElementById('dotSpacing'),
+            interactiveMode: document.getElementById('interactiveMode'),
+            useColorGrad: document.getElementById('useColorGradient'),
+            colorStart: document.getElementById('colorStart'),
+            colorEnd: document.getElementById('colorEnd'),
+            colorSolid: document.getElementById('colorSolid'),
+            useOpacGrad: document.getElementById('useOpacityGradient'),
+            opacityStart: document.getElementById('opacityStart'),
+            opacityEnd: document.getElementById('opacityEnd'),
+            jitterSize: document.getElementById('jitterSize')
+        };
+
+        // 显示文本
+        const labels = {
+            size: document.getElementById('dotSizeVal'),
+            spacing: document.getElementById('dotSpacingVal'),
+            opStart: document.getElementById('opacityStartVal'),
+            opEnd: document.getElementById('opacityEndVal'),
+            jitter: document.getElementById('jitterSizeVal'),
+            nodeCount: document.getElementById('nodeCount'),
+            perfWarning: document.getElementById('perfWarning')
+        };
+
+        // --- 交互式画布工具状态 ---
+        let activeTool = 'none';
+        let toolState = {
+            linear: { p1: {x: 100, y: 250}, p2: {x: 400, y: 250} },
+            circle: { center: {x: 250, y: 250}, edge: {x: 350, y: 250} },
+            square: { center: {x: 250, y: 250}, edge: {x: 350, y: 250} }
+        };
+        let dragPoint = null;
+        let hoverPoint = null;
+
+        // 绑定输入事件以更新 UI 文本和重新渲染
+        function setupEventListeners() {
+            // 滑块数值显示更新
+            inputs.size.addEventListener('input', (e) => { labels.size.innerText = `${e.target.value}px`; render(); });
+            inputs.spacing.addEventListener('input', (e) => { labels.spacing.innerText = `${e.target.value}px`; render(); });
+            inputs.opacityStart.addEventListener('input', (e) => { labels.opStart.innerText = `${e.target.value}%`; render(); });
+            inputs.opacityEnd.addEventListener('input', (e) => { labels.opEnd.innerText = `${e.target.value}%`; render(); });
+            inputs.jitterSize.addEventListener('input', (e) => { labels.jitter.innerText = `${e.target.value}%`; render(); });
+
+            // 尺寸输入防抖处理 (防止连续输入时频繁渲染卡顿)
+            let resizeTimeout;
+            const handleResize = () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(render, 300);
+            };
+            inputs.width.addEventListener('input', handleResize);
+            inputs.height.addEventListener('input', handleResize);
+
+            // 其他立刻触发渲染的输入
+            inputs.shape.addEventListener('change', render);
+            inputs.interactiveMode.addEventListener('change', (e) => {
+                activeTool = e.target.value;
+                // 如果改变了工具，重置一下默认位置，使其出现在画面中间
+                const w = parseInt(inputs.width.value) || 500;
+                const h = parseInt(inputs.height.value) || 500;
+                toolState.linear = { p1: {x: w*0.2, y: h/2}, p2: {x: w*0.8, y: h/2} };
+                toolState.circle = { center: {x: w/2, y: h/2}, edge: {x: w/2 + w*0.2, y: h/2} };
+                toolState.square = { center: {x: w/2, y: h/2}, edge: {x: w/2 + w*0.2, y: h/2} };
+                render();
+            });
+            inputs.colorSolid.addEventListener('input', render);
+            inputs.colorStart.addEventListener('input', render);
+            inputs.colorEnd.addEventListener('input', render);
+
+            // 开关逻辑切换
+            inputs.useColorGrad.addEventListener('change', (e) => {
+                const isChecked = e.target.checked;
+                document.querySelector('.color-start-container').classList.toggle('hidden', !isChecked);
+                document.querySelector('.color-end-container').classList.toggle('hidden', !isChecked);
+                document.querySelector('.color-solid-container').classList.toggle('hidden', isChecked);
+                render();
+            });
+
+            inputs.useOpacGrad.addEventListener('change', (e) => {
+                const controls = document.getElementById('opacityControls');
+                if (e.target.checked) {
+                    controls.classList.remove('opacity-50', 'pointer-events-none');
+                } else {
+                    controls.classList.add('opacity-50', 'pointer-events-none');
+                }
+                render();
+            });
+
+            // 真实的 PNG 导出功能
+            document.getElementById('generateBtn').addEventListener('click', () => {
+                const count = parseInt(labels.nodeCount.innerText);
+                
+                // 因为输出位图比在 Figma 生成几万个矢量图层性能好得多，我们可以放宽限制
+                if (count > 20000) {
+                    if (!confirm(`即将渲染 ${count} 个点，分辨率较高，是否继续导出？`)) {
+                        return;
+                    }
+                }
+
+                // 1. 重新渲染一次画布，传入 true 告知渲染引擎“现在是导出模式，请隐藏辅助线”
+                render(true);
+
+                // 2. 将画布内容转换为 Base64 的 PNG 数据 URL (保留透明通道)
+                const dataURL = canvas.toDataURL('image/png');
+
+                // 3. 利用原生的 a 标签触发文件下载
+                const link = document.createElement('a');
+                link.download = `DotMatrix_Export_${new Date().getTime()}.png`; // 自动带上时间戳命名
+                link.href = dataURL;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // 4. 导出完成后，再次渲染，恢复那些蓝色的交互控制点
+                render(false);
+            });
+
+            // --- 画布鼠标拖拽逻辑 ---
+            function getMousePos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                return {
+                    x: (e.clientX - rect.left) * scaleX,
+                    y: (e.clientY - rect.top) * scaleY
+                };
+            }
+
+            function getHitTarget(pos) {
+                if (activeTool === 'none') return null;
+                const hitRadius = 15; // 命中判定半径
+                const dist = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
+                
+                if (activeTool === 'linear') {
+                    if (dist(pos, toolState.linear.p1) < hitRadius) return 'p1';
+                    if (dist(pos, toolState.linear.p2) < hitRadius) return 'p2';
+                } else if (activeTool === 'circle' || activeTool === 'square') {
+                    if (dist(pos, toolState[activeTool].center) < hitRadius) return 'center';
+                    if (dist(pos, toolState[activeTool].edge) < hitRadius) return 'edge';
+                }
+                return null;
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                const pos = getMousePos(e);
+                dragPoint = getHitTarget(pos);
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                const pos = getMousePos(e);
+                
+                // 处理悬停鼠标样式
+                const hit = getHitTarget(pos);
+                if (hit !== hoverPoint) {
+                    hoverPoint = hit;
+                    canvas.style.cursor = hoverPoint ? 'grab' : 'default';
+                    render(); // 重新渲染以高亮控制点
+                }
+
+                // 处理拖拽
+                if (dragPoint) {
+                    canvas.style.cursor = 'grabbing';
+                    if (activeTool === 'linear') {
+                        toolState.linear[dragPoint] = pos;
+                    } else if (activeTool === 'circle' || activeTool === 'square') {
+                        if (dragPoint === 'center') {
+                            // 拖拽中心点时，让边缘点跟着整体平移
+                            const dx = pos.x - toolState[activeTool].center.x;
+                            const dy = pos.y - toolState[activeTool].center.y;
+                            toolState[activeTool].center = pos;
+                            toolState[activeTool].edge.x += dx;
+                            toolState[activeTool].edge.y += dy;
+                        } else {
+                            toolState[activeTool].edge = pos;
+                        }
+                    }
+                    render();
+                }
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                dragPoint = null;
+                if (hoverPoint) canvas.style.cursor = 'grab';
+            });
+            canvas.addEventListener('mouseleave', () => {
+                dragPoint = null;
+                hoverPoint = null;
+            });
+        }
+
+        // --- 核心渲染引擎 ---
+        // 增加 isExport 参数，默认是 false
+        function render(isExport = false) {
+            // 1. 获取所有当前参数
+            const w = parseInt(inputs.width.value) || 500;
+            const h = parseInt(inputs.height.value) || 500;
+            const baseSize = parseInt(inputs.size.value);
+            const spacing = parseInt(inputs.spacing.value);
+            const shape = inputs.shape.value;
+            const maskMode = inputs.maskMode ? inputs.maskMode.value : 'linear';
+            const maskSize = inputs.maskSize ? parseInt(inputs.maskSize.value) : 200;
+            const maskFade = inputs.maskFade ? parseInt(inputs.maskFade.value) : 200;
+            const useColorG = inputs.useColorGrad.checked;
+            const cSolid = inputs.colorSolid.value;
+            const cStart = inputs.colorStart.value;
+            const cEnd = inputs.colorEnd.value;
+            const useOpacG = inputs.useOpacGrad.checked;
+            const opStart = parseInt(inputs.opacityStart.value) / 100;
+            const opEnd = parseInt(inputs.opacityEnd.value) / 100;
+            const jitterAmount = parseInt(inputs.jitterSize.value) / 100;
+
+            // 2. 设置画布尺寸
+            // 限制最大预览尺寸防止浏览器崩溃，但保留逻辑坐标
+            const safeW = Math.min(w, 3000);
+            const safeH = Math.min(h, 3000);
+            canvas.width = safeW;
+            canvas.height = safeH;
+            wrapper.style.width = `${safeW}px`;
+            wrapper.style.height = `${safeH}px`;
+            
+            ctx.clearRect(0, 0, safeW, safeH);
+
+            // 3. 计算行列数
+            // PRD 逻辑：以中心点为基础排列
+            const cols = Math.floor(safeW / spacing);
+            const rows = Math.floor(safeH / spacing);
+            
+            // 居中偏移量计算
+            const offsetX = (safeW - (cols - 1) * spacing) / 2;
+            const offsetY = (safeH - (rows - 1) * spacing) / 2;
+
+            // 更新节点数量预估和性能警告
+            const totalNodes = cols * rows;
+            labels.nodeCount.innerText = totalNodes;
+            if (totalNodes > 5000) {
+                labels.perfWarning.classList.remove('hidden');
+                labels.nodeCount.classList.add('text-red-600');
+            } else {
+                labels.perfWarning.classList.add('hidden');
+                labels.nodeCount.classList.remove('text-red-600');
+            }
+
+            // 解析颜色渐变为 RGB 以便插值计算
+            const hex2rgb = (hex) => {
+                const r = parseInt(hex.slice(1, 3), 16);
+                const g = parseInt(hex.slice(3, 5), 16);
+                const b = parseInt(hex.slice(5, 7), 16);
+                return {r, g, b};
+            };
+            const rgbStart = useColorG ? hex2rgb(cStart) : hex2rgb(cSolid);
+            const rgbEnd = useColorG ? hex2rgb(cEnd) : hex2rgb(cSolid);
+
+            // 4. 遍历网格进行渲染
+            // 为了保证每次渲染 jitter 的随机性是固定的（看起来更稳定），我们使用简单的伪随机数替代 Math.random
+            let seed = 1;
+            function random() {
+                let x = Math.sin(seed++) * 10000;
+                return x - Math.floor(x);
+            }
+
+            for (let i = 0; i < cols; i++) {
+                for (let j = 0; j < rows; j++) {
+                    const cx = offsetX + i * spacing;
+                    const cy = offsetY + j * spacing;
+
+                    // --- 根据画布上的工具状态计算当前点的 t 值 (0 到 1) ---
+                    let t = 0;
+
+                    if (activeTool === 'linear') {
+                        const p1 = toolState.linear.p1;
+                        const p2 = toolState.linear.p2;
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        const l2 = dx * dx + dy * dy; // 线段长度的平方
+                        if (l2 !== 0) {
+                            // 向量投影公式求 t
+                            t = ((cx - p1.x) * dx + (cy - p1.y) * dy) / l2;
+                            t = Math.max(0, Math.min(1, t)); // 截断在 0-1 之间
+                        }
+                    } 
+                    else if (activeTool === 'circle') {
+                        const c = toolState.circle.center;
+                        const e = toolState.circle.edge;
+                        const R = Math.hypot(e.x - c.x, e.y - c.y); // 半径
+                        const dist = Math.hypot(cx - c.x, cy - c.y); // 当前点到圆心距离
+                        if (R > 0) {
+                            t = Math.max(0, Math.min(1, dist / R));
+                        }
+                    } 
+                    else if (activeTool === 'square') {
+                        const c = toolState.square.center;
+                        const e = toolState.square.edge;
+                        // 以最长边作为外框范围
+                        const R = Math.max(Math.abs(e.x - c.x), Math.abs(e.y - c.y));
+                        const dx = Math.abs(cx - c.x);
+                        const dy = Math.abs(cy - c.y);
+                        const dist = Math.max(dx, dy); // L-infinity 范数 (方框距离)
+                        if (R > 0) {
+                            t = Math.max(0, Math.min(1, dist / R));
+                        }
+                    }
+
+                    // 计算透明度
+                    let currentOpacity = 1;
+                    if (useOpacG) {
+                        currentOpacity = opStart + (opEnd - opStart) * t;
+                    }
+
+                    // 计算颜色
+                    let r = rgbStart.r, g = rgbStart.g, b = rgbStart.b;
+                    if (useColorG) {
+                        r = Math.round(rgbStart.r + (rgbEnd.r - rgbStart.r) * t);
+                        g = Math.round(rgbStart.g + (rgbEnd.g - rgbStart.g) * t);
+                        b = Math.round(rgbStart.b + (rgbEnd.b - rgbStart.b) * t);
+                    }
+
+                    // 计算大小与扰动
+                    let finalSize = baseSize;
+                    if (jitterAmount > 0) {
+                        // 随机缩放：在 1 - jitter 到 1 + jitter 之间浮动
+                        const scale = 1 - jitterAmount + random() * (jitterAmount * 2);
+                        finalSize = baseSize * Math.max(0.1, scale); // 确保最小尺寸
+                    }
+                    const halfSize = finalSize / 2;
+
+                    // 绘制属性设置
+                    ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${currentOpacity})`;
+                    ctx.beginPath();
+
+                    // 绘制具体形状
+                    switch (shape) {
+                        case 'circle':
+                            ctx.arc(cx, cy, halfSize, 0, Math.PI * 2);
+                            break;
+                        case 'square':
+                            ctx.rect(cx - halfSize, cy - halfSize, finalSize, finalSize);
+                            break;
+                        case 'triangle':
+                            // 等边三角形指向正上方
+                            const h_tri = finalSize * (Math.sqrt(3) / 2);
+                            ctx.moveTo(cx, cy - h_tri / 2);
+                            ctx.lineTo(cx + halfSize, cy + h_tri / 2);
+                            ctx.lineTo(cx - halfSize, cy + h_tri / 2);
+                            ctx.closePath();
+                            break;
+                        case 'diamond':
+                            ctx.moveTo(cx, cy - halfSize);
+                            ctx.lineTo(cx + halfSize, cy);
+                            ctx.lineTo(cx, cy + halfSize);
+                            ctx.lineTo(cx - halfSize, cy);
+                            ctx.closePath();
+                            break;
+                    }
+                    ctx.fill();
+                }
+            }
+
+            // 5. 绘制画布 UI 交互层 (覆盖在点阵上方)
+            function drawHandle(point, isHover) {
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, isHover ? 8 : 6, 0, Math.PI * 2);
+                ctx.fillStyle = isHover ? '#2563eb' : '#ffffff';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#2563eb';
+                ctx.stroke();
+            }
+
+            // 关键修改：只有当选择工具且「不是导出状态」时，才绘制蓝色控制柄
+            if (activeTool !== 'none' && !isExport) {
+                ctx.save();
+                ctx.globalAlpha = 0.8;
+                
+                if (activeTool === 'linear') {
+                    const { p1, p2 } = toolState.linear;
+                    // 画连线
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.setLineDash([5, 5]);
+                    ctx.stroke();
+                    // 画控制点
+                    drawHandle(p1, hoverPoint === 'p1');
+                    drawHandle(p2, hoverPoint === 'p2');
+                } 
+                else if (activeTool === 'circle') {
+                    const { center, edge } = toolState.circle;
+                    const R = Math.hypot(edge.x - center.x, edge.y - center.y);
+                    // 画边界圈
+                    ctx.beginPath();
+                    ctx.arc(center.x, center.y, R, 0, Math.PI * 2);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.setLineDash([5, 5]);
+                    ctx.stroke();
+                    // 画连线
+                    ctx.beginPath();
+                    ctx.moveTo(center.x, center.y);
+                    ctx.lineTo(edge.x, edge.y);
+                    ctx.stroke();
+                    // 画控制点
+                    drawHandle(center, hoverPoint === 'center');
+                    drawHandle(edge, hoverPoint === 'edge');
+                }
+                else if (activeTool === 'square') {
+                    const { center, edge } = toolState.square;
+                    const R = Math.max(Math.abs(edge.x - center.x), Math.abs(edge.y - center.y));
+                    // 画边界方框
+                    ctx.beginPath();
+                    ctx.rect(center.x - R, center.y - R, R * 2, R * 2);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.setLineDash([5, 5]);
+                    ctx.stroke();
+                    // 画连线
+                    ctx.beginPath();
+                    ctx.moveTo(center.x, center.y);
+                    ctx.lineTo(center.x + R, center.y); // 指向边缘示意
+                    ctx.stroke();
+                    // 画控制点
+                    drawHandle(center, hoverPoint === 'center');
+                    drawHandle(edge, hoverPoint === 'edge'); // 用户拖拽边缘点决定大小
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        // 初始化
+        setupEventListeners();
+        syncInitialDotColorToBoard();
+        window.addEventListener('mb:theme', syncInitialDotColorToBoard);
+        window.addEventListener('load', () => setTimeout(syncInitialDotColorToBoard, 80));
+        setTimeout(syncInitialDotColorToBoard, 250);
+        // 稍微延迟渲染以确保字体等资源加载
+        setTimeout(render, 100);
+
+    </script>
+    <script src="../shared/morphbox-bridge.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1664" height="460" viewBox="0 0 1664 460">
+  <rect width="1664" height="460" fill="#050505"/>
+  <g transform="translate(40 60)">
+    <image href="门户卡片-01-生成平面.svg" width="360" height="340"/>
+  </g>
+  <g transform="translate(440 60)">
+    <image href="门户卡片-02-生成3D.svg" width="360" height="340"/>
+  </g>
+  <g transform="translate(840 60)">
+    <image href="门户卡片-03-图片处理.svg" width="360" height="340"/>
+  </g>
+  <g transform="translate(1240 60)">
+    <image href="门户卡片-04-敬请期待.svg" width="360" height="340"/>
+  </g>
+</svg>

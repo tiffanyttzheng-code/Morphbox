@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>环带 · Ring Generator</title>
+  <link rel="stylesheet" href="../../shared/tool-base.css">
+  <link rel="stylesheet" href="styles/main.css?v=3">
+  <style>
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body>
+  <aside class="control-panel">
+
+    <!-- MorphBox 标准面板头（原有 panel-title/panel-subtitle 保留在下方） -->
+    <div class="tb-panel-head">
+      <div class="tb-mark"><i></i><i></i><i></i><i></i></div>
+      <p class="tb-eyebrow">3D Generation Tool</p>
+      <h1 class="tb-tool-title">环带</h1>
+      <p class="tb-tool-sub">Ring Generator</p>
+      <p class="tb-desc">构建旋转单元并生成三维环带结构，支持 PNG / WebP / 视频导出。</p>
+    </div>
+
+    <!-- 以下完全保留源文件原有内容，未做任何删改 -->
+    <div class="panel-title" style="display:none;">RING GENERATOR</div>
+    <div class="panel-subtitle" style="display:none;"></div>
+
+    <div class="control-panel-body">
+
+    <div class="step-tab-bar">
+      <button class="step-tab-button active" data-step="step1">STEP1</button>
+      <button class="step-tab-button" data-step="step2">STEP2</button>
+    </div>
+
+    <div id="step1Panel" class="step-panel active">
+      <div class="step1-workspace">
+        <div class="unit-mode-tabs">
+          <button class="unit-mode-button active" data-unit-style="discrete" type="button">非连续</button>
+          <button class="unit-mode-button" data-unit-style="pipe" type="button">连续（管线）</button>
+        </div>
+
+        <section class="control-card">
+          <h2>00 新建旋转单元</h2>
+          <div class="name-store-grid single-action">
+            <button id="newUnit" type="button">新建</button>
+            <input id="unitName" type="text" value="Unit" placeholder="旋转单元新建">
+          </div>
+        </section>
+
+        <section id="unitAssetPanel" class="control-card">
+          <h2>01 最小单元素材</h2>
+          <!-- 上传后才显示：素材名 + 移除按钮 -->
+          <div id="unitAssetInfo" class="asset-source-row" style="display:none;">
+            <span id="unitAssetName"></span>
+            <button id="removeUnitAsset" type="button" title="移除素材" aria-label="移除素材">×</button>
+          </div>
+          <label class="file-button">
+            上传 PNG / GLB
+            <input id="unitUpload" type="file" accept="image/*,.glb,model/gltf-binary">
+          </label>
+          <!-- 大小与上传按钮之间加间距 -->
+          <div class="row" style="margin-top:14px;">
+            <label for="unitSize">大小</label>
+            <div class="range-pair">
+              <input id="unitSize" type="range" min="0.18" max="1.1" step="0.01" value="0.46">
+              <input id="unitSizeNum" type="text" inputmode="decimal" value="0.46">
+            </div>
+          </div>
+          <div class="row">
+            <label for="unitOpacity">透明度</label>
+            <div class="range-pair">
+              <input id="unitOpacity" type="range" min="0" max="1" step="0.01" value="0.96">
+              <input id="unitOpacityNum" type="text" inputmode="decimal" value="0.96">
+            </div>
+          </div>
+          <input id="unitUseMask" type="checkbox" hidden>
+          <button id="openMaterialEditor" class="material-edit-button" type="button">编辑色彩与材质</button>
+          <div class="row checkbox-row asset-mask-row">
+            <label>扭曲素材成圆环</label>
+            <label class="inline-check"><input id="unitWarpToRing" type="checkbox">开启</label>
+          </div>
+          <div id="unitWarpSeamlessRow" class="row checkbox-row asset-mask-row hidden">
+            <label>首尾相连</label>
+            <label class="inline-check"><input id="unitWarpSeamless" type="checkbox">开启</label>
+          </div>
+        </section>
+
+        <section class="control-card">
+          <h2>02 排列方式</h2>
+          <div id="unitConnectionRow" class="row">
+            <label for="unitConnection">基本连接</label>
+            <select id="unitConnection">
+              <option value="x">X 方向相连接</option>
+              <option value="y">Y 方向相连接</option>
+              <option value="z" hidden="" disabled="">Z 方向指向圆心</option>
+            </select>
+          </div>
+          <div id="unitRadiusRow" class="row">
+            <label for="unitRadius">圆环半径</label>
+            <div class="range-pair">
+              <input id="unitRadius" type="range" min="0.6" max="12" step="0.01" value="1.64">
+              <input id="unitRadiusNum" type="text" inputmode="decimal" value="1.64">
+            </div>
+          </div>
+          <div id="unitDensityRow" class="row">
+            <label for="unitDensity">疏密</label>
+            <div class="range-pair">
+              <input id="unitDensity" type="range" min="0" max="2" step="0.01" value="0.56">
+              <input id="unitDensityNum" type="text" inputmode="decimal" value="0.56">
+            </div>
+          </div>
+          <div id="pipeArrayCountRow" class="row">
+            <label for="pipeArrayCount">沿轴向阵列</label>
+            <div class="range-pair">
+              <input id="pipeArrayCount" type="range" min="1" max="20" step="1" value="1">
+              <input id="pipeArrayCountNum" type="text" inputmode="numeric" value="1">
+            </div>
+          </div>
+          <div id="pipeArraySpacingRow" class="row">
+            <label for="pipeArraySpacing">阵列疏密</label>
+            <div class="range-pair">
+              <input id="pipeArraySpacing" type="range" min="0.05" max="2" step="0.01" value="0.5">
+              <input id="pipeArraySpacingNum" type="text" inputmode="decimal" value="0.5">
+            </div>
+          </div>
+          <div id="pipeRadialArrayCountRow" class="row">
+            <label for="pipeRadialArrayCount">径向阵列</label>
+            <div class="range-pair">
+              <input id="pipeRadialArrayCount" type="range" min="1" max="20" step="1" value="1">
+              <input id="pipeRadialArrayCountNum" type="text" inputmode="numeric" value="1">
+            </div>
+          </div>
+          <div id="pipeRadialArraySpacingRow" class="row">
+            <label for="pipeRadialArraySpacing">径向疏密</label>
+            <div class="range-pair">
+              <input id="pipeRadialArraySpacing" type="range" min="0.05" max="2" step="0.01" value="0.35">
+              <input id="pipeRadialArraySpacingNum" type="text" inputmode="decimal" value="0.35">
+            </div>
+          </div>
+          <div id="unitRingAngleRow" class="row">
+            <label for="unitRingAngle">圆环角度</label>
+            <div class="range-pair">
+              <input id="unitRingAngle" type="range" min="0" max="360" step="1" value="270">
+              <input id="unitRingAngleNum" type="text" inputmode="decimal" value="270">
+            </div>
+          </div>
+          <div id="unitGapAngleRow" class="row">
+            <label for="unitGapAngle">缺口位置</label>
+            <div class="range-pair">
+              <input id="unitGapAngle" type="range" min="0" max="360" step="1" value="0">
+              <input id="unitGapAngleNum" type="text" inputmode="decimal" value="0">
+            </div>
+          </div>
+          <div id="unitStaggerAngleRow" class="row">
+            <label for="unitStaggerAngle">错位排列角度</label>
+            <div class="range-pair">
+              <input id="unitStaggerAngle" type="range" min="-90" max="90" step="1" value="12">
+              <input id="unitStaggerAngleNum" type="text" inputmode="decimal" value="12">
+            </div>
+          </div>
+          <div id="pipeRingAngleRow" class="row hidden">
+            <label for="pipeRingAngle">圆环角度</label>
+            <div class="range-pair">
+              <input id="pipeRingAngle" type="range" min="0" max="360" step="1" value="360">
+              <input id="pipeRingAngleNum" type="text" inputmode="decimal" value="360">
+            </div>
+          </div>
+          <div id="pipeGapAngleRow" class="row hidden">
+            <label for="pipeGapAngle">缺口位置</label>
+            <div class="range-pair">
+              <input id="pipeGapAngle" type="range" min="0" max="360" step="1" value="0">
+              <input id="pipeGapAngleNum" type="text" inputmode="decimal" value="0">
+            </div>
+          </div>
+          <div id="pipeArrayTwistRow" class="row hidden">
+            <label for="pipeArrayTwist">阵列错位角度</label>
+            <div class="range-pair">
+              <input id="pipeArrayTwist" type="range" min="-180" max="180" step="1" value="0">
+              <input id="pipeArrayTwistNum" type="text" inputmode="decimal" value="0">
+            </div>
+          </div>
+        </section>
+
+        <section id="pipePanel" class="control-card hidden">
+          <h2>03 管线基础属性</h2>
+          <div class="row">
+            <label for="pipeRadialDirection">径向拉伸</label>
+            <select id="pipeRadialDirection">
+              <option value="in">向圆心</option>
+              <option value="out">向外</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="pipeRadialLength">径向长度</label>
+            <div class="range-pair">
+              <input id="pipeRadialLength" type="range" min="0" max="4" step="0.01" value="0">
+              <input id="pipeRadialLengthNum" type="text" inputmode="decimal" value="0">
+            </div>
+          </div>
+          <div class="row">
+            <label for="pipeAxisDirection">轴向拉伸</label>
+            <select id="pipeAxisDirection">
+              <option value="positive">轴正方向</option>
+              <option value="negative">轴负方向</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="pipeAxisLength">轴向长度</label>
+            <div class="range-pair">
+              <input id="pipeAxisLength" type="range" min="0" max="4" step="0.01" value="0">
+              <input id="pipeAxisLengthNum" type="text" inputmode="decimal" value="0">
+            </div>
+          </div>
+          <button id="openPipeMaterialEditor" class="material-edit-button" type="button">选择色彩与材质</button>
+          <div class="row">
+            <label for="pipeOpacity">透明度</label>
+            <div class="range-pair">
+              <input id="pipeOpacity" type="range" min="0" max="1" step="0.01" value="0.96">
+              <input id="pipeOpacityNum" type="text" inputmode="decimal" value="0.96">
+            </div>
+          </div>
+        </section>
+
+        <section id="unitAnglePanel" class="control-card">
+          <h2>03 素材角度</h2>
+          <input id="unitVisible" type="checkbox" hidden>
+          <div class="row">
+            <label for="unitRotX">绕切向轴</label>
+            <div class="range-pair">
+              <input id="unitRotX" type="range" min="-180" max="180" step="1" value="0">
+              <input id="unitRotXNum" type="text" inputmode="decimal" value="0">
+            </div>
+          </div>
+          <div class="row">
+            <label for="unitRotY">绕径向轴</label>
+            <div class="range-pair">
+              <input id="unitRotY" type="range" min="-180" max="180" step="1" value="0">
+              <input id="unitRotYNum" type="text" inputmode="decimal" value="0">
+            </div>
+          </div>
+          <div class="row">
+            <label for="unitRotZ">绕法向轴</label>
+            <div class="range-pair">
+              <input id="unitRotZ" type="range" min="-180" max="180" step="1" value="0">
+              <input id="unitRotZNum" type="text" inputmode="decimal" value="0">
+            </div>
+          </div>
+        </section>
+      </div>
+      <!-- 原有 step-actions 完整保留 -->
+      <div class="step-actions">
+        <div class="step-actions-row">
+          <button class="step-action-button next-step">
+            <img src="assets/NEXT%20STEP.png" alt="NEXT STEP">
+          </button>
+          <button id="updateUnitPreview" class="step-action-button update-preview" type="button">更新预览图</button>
+        </div>
+        <div class="export-row">
+          <button class="export-button export-trigger" type="button">
+            <span class="download-icon" aria-hidden="true"></span>
+            <span>Export</span>
+          </button>
+          <div class="export-settings" aria-label="导出设置">
+            <select class="export-scale" title="导出倍率">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="3">3x</option>
+            </select>
+            <select class="export-format" title="导出格式">
+              <option value="png">PNG</option>
+              <option value="jpg">JPG</option>
+              <option value="svg">SVG</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="step2Panel" class="step-panel">
+      <div class="tab-bar">
+        <button class="tab-button active" data-tab="axis">轴线</button>
+        <button class="tab-button" data-tab="disk">同心圆盘</button>
+      </div>
+
+      <div id="axisPanel" class="tab-panel active">
+        <section class="control-card">
+          <h2>00 新建轴线</h2>
+          <div class="name-store-grid">
+            <button id="newAxis" type="button">新建</button>
+            <input id="axisName" type="text" value="Axis" placeholder="轴线新建">
+          </div>
+        </section>
+
+        <section class="control-card">
+          <h2>00 旋转速度</h2>
+          <div class="row">
+            <label for="rotationSpeed">角速度 rad/s</label>
+            <div class="range-pair">
+              <input id="rotationSpeed" type="range" min="0" max="100" step="1" value="38">
+              <input id="rotationSpeedNum" type="text" inputmode="decimal" value="0.72">
+            </div>
+          </div>
+        </section>
+
+        <section class="control-card">
+          <h2>01 线形显示</h2>
+          <div class="row">
+            <label>是否显示</label>
+            <label class="inline-check"><input id="axisVisible" type="checkbox" checked>显示轴线</label>
+          </div>
+          <div class="row">
+            <label for="axisStyle">线形</label>
+            <select id="axisStyle">
+              <option value="solid">实线</option>
+              <option value="dashed">虚线</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="axisOpacity">透明度</label>
+            <div class="range-pair">
+              <input id="axisOpacity" type="range" min="0" max="1" step="0.01" value="0.86">
+              <input id="axisOpacityNum" type="text" inputmode="decimal" min="0" max="1" step="0.01" value="0.86">
+            </div>
+          </div>
+          <div class="row">
+            <label for="axisColor">颜色</label>
+            <div class="color-pair">
+              <input id="axisColor" class="hex-input" type="text" value="FFFFFF" maxlength="6" inputmode="text" pattern="[0-9A-Fa-f]{6}">
+              <input id="axisColorPicker" class="color-picker" type="color" value="#ffffff" title="选择轴线颜色">
+            </div>
+          </div>
+          <div class="row">
+            <label for="axisThickness">粗细</label>
+            <div class="range-pair">
+              <input id="axisThickness" type="range" min="0.001" max="0.16" step="0.001" value="0.004">
+              <input id="axisThicknessNum" type="text" inputmode="decimal" min="0.001" max="0.16" step="0.001" value="0.004">
+            </div>
+          </div>
+        </section>
+
+        <section class="control-card">
+          <h2>02 坐标与长度</h2>
+          <div class="row">
+            <label for="axisZeroOffset">旋转单元圆心</label>
+            <div class="range-pair">
+              <input id="axisZeroOffset" type="range" min="-3" max="3" step="0.05" value="0">
+              <input id="axisZeroOffsetNum" type="text" inputmode="decimal" min="-3" max="3" step="0.05" value="0">
+            </div>
+          </div>
+          <div class="subblock">
+            <div class="row">
+              <label for="axisPositiveLength">正向长度</label>
+              <div class="range-pair">
+                <input id="axisPositiveLength" type="range" min="0" max="30" step="0.05" value="1.75">
+                <input id="axisPositiveLengthNum" type="text" inputmode="decimal" min="0" max="30" step="0.05" value="1.75">
+              </div>
+            </div>
+            <div class="row">
+              <label>端点</label>
+              <label class="inline-check"><input id="showPositiveTip" type="checkbox">正向端点</label>
+            </div>
+          </div>
+          <div class="subblock">
+            <div class="row">
+              <label for="axisNegativeLength">反向长度</label>
+              <div class="range-pair">
+                <input id="axisNegativeLength" type="range" min="0" max="30" step="0.05" value="1.25">
+                <input id="axisNegativeLengthNum" type="text" inputmode="decimal" min="0" max="30" step="0.05" value="1.25">
+              </div>
+            </div>
+            <div class="row">
+              <label>端点</label>
+              <label class="inline-check"><input id="showNegativeTip" type="checkbox">反向端点</label>
+            </div>
+          </div>
+          <div class="subblock">
+            <div class="row">
+              <label>0 点</label>
+              <label class="inline-check"><input id="showCenterPoint" type="checkbox">显示 0 点</label>
+            </div>
+            <div class="row">
+              <label for="pointSize">点大小</label>
+              <div class="range-pair">
+                <input id="pointSize" type="range" min="0.02" max="0.18" step="0.005" value="0.045">
+                <input id="pointSizeNum" type="text" inputmode="decimal" min="0.02" max="0.18" step="0.005" value="0.045">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="control-card">
+          <h2>03 摆放角度</h2>
+          <div class="row">
+            <label for="axisTilt">倾斜角</label>
+            <div class="range-pair">
+              <input id="axisTilt" type="range" min="0" max="160" step="1" value="0">
+              <input id="axisTiltNum" type="text" inputmode="decimal" min="0" max="160" step="1" value="0">
+            </div>
+          </div>
+          <div class="row">
+            <label for="axisYaw">方位角</label>
+            <div class="range-pair">
+              <input id="axisYaw" type="range" min="-180" max="180" step="1" value="0">
+              <input id="axisYawNum" type="text" inputmode="decimal" min="-180" max="180" step="1" value="0">
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="diskPanel" class="tab-panel">
+        <section class="control-card">
+          <h2>00 新建同心圆盘</h2>
+          <div class="name-store-grid">
+            <button id="newDisk" type="button">新建</button>
+            <input id="diskName" type="text" value="Disk" placeholder="同心圆盘新建">
+          </div>
+        </section>
+
+        <section class="control-card">
+          <h2>01 同心圆盘显示</h2>
+          <div class="row">
+            <label>是否显示</label>
+            <label class="inline-check"><input id="diskVisible" type="checkbox">显示圆盘</label>
+          </div>
+          <div class="row">
+            <label for="diskOpacity">透明度</label>
+            <div class="range-pair">
+              <input id="diskOpacity" type="range" min="0" max="1" step="0.01" value="0.24">
+              <input id="diskOpacityNum" type="text" inputmode="decimal" min="0" max="1" step="0.01" value="0.24">
+            </div>
+          </div>
+          <div class="row">
+            <label for="diskRadius">半径</label>
+            <div class="range-pair">
+              <input id="diskRadius" type="range" min="0.1" max="12" step="0.01" value="1.64">
+              <input id="diskRadiusNum" type="text" inputmode="decimal" min="0.1" max="12" step="0.01" value="1.64">
+            </div>
+          </div>
+          <div class="row">
+            <label for="diskColorMode">颜色方式</label>
+            <select id="diskColorMode">
+              <option value="solid">纯色</option>
+              <option value="radial">径向渐变</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="diskInnerColor">中心颜色</label>
+            <div class="color-pair">
+              <input id="diskInnerColor" class="hex-input" type="text" value="FFFFFF" maxlength="6" inputmode="text" pattern="[0-9A-Fa-f]{6}">
+              <input id="diskInnerColorPicker" class="color-picker" type="color" value="#ffffff" title="选择中心颜色">
+            </div>
+          </div>
+          <div class="row">
+            <label for="diskOuterColor">边缘颜色</label>
+            <div class="color-pair">
+              <input id="diskOuterColor" class="hex-input" type="text" value="3F7DFF" maxlength="6" inputmode="text" pattern="[0-9A-Fa-f]{6}">
+              <input id="diskOuterColorPicker" class="color-picker" type="color" value="#3f7dff" title="选择边缘颜色">
+            </div>
+          </div>
+          <button id="openDiskMaterialEditor" class="material-edit-button" type="button">编辑色彩与材质</button>
+        </section>
+
+        <section class="control-card">
+          <h2>02 圆盘法方向</h2>
+          <div class="row">
+            <label for="diskNormalAngle">夹角</label>
+            <div class="angle-control">
+              <div class="range-pair">
+                <input id="diskNormalAngle" type="range" min="0" max="90" step="1" value="0">
+                <input id="diskNormalAngleNum" type="text" inputmode="decimal" min="0" max="90" step="1" value="0">
+              </div>
+              <button id="resetDiskNormal" class="icon-button" title="重置">↻</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 原有 step2-bottom-actions 完整保留 -->
+      <div class="step2-bottom-actions">
+        <button class="step-action-button last-step-button" type="button" data-step="step1">
+          <img src="assets/LAST%20STEP.png" alt="LAST STEP">
+        </button>
+        <div class="export-row step2-export">
+          <button class="export-button export-trigger" type="button">
+            <span class="download-icon" aria-hidden="true"></span>
+            <span>Export</span>
+          </button>
+          <div class="export-settings" aria-label="导出设置">
+            <select class="export-scale" title="导出倍率">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="3">3x</option>
+            </select>
+            <select class="video-fps hidden" title="录制帧率">
+              <option value="30">30 FPS</option>
+              <option value="60">60 FPS</option>
+            </select>
+            <select class="export-format" title="导出格式">
+              <option value="png">PNG</option>
+              <option value="jpg">JPG</option>
+              <option value="svg">SVG</option>
+              <option value="alpha-video">Alpha Video</option>
+            </select>
+            <div class="video-export-settings hidden">
+              <button class="video-record-start" type="button">Start Recording</button>
+              <span class="record-elapsed">00:00.0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    </div><!-- /.control-panel-body -->
+  </aside>
+
+  <main class="stage" id="stage">
+    <div id="materialEditorOverlay" class="material-editor-overlay hidden">
+      <div id="gradientLine" class="gradient-line">
+        <button id="gradientStart" class="gradient-handle" type="button" aria-label="渐变起点"></button>
+        <button id="gradientEnd" class="gradient-handle" type="button" aria-label="渐变终点"></button>
+      </div>
+      <section id="materialPanel" class="material-panel" aria-label="色彩与材质编辑">
+        <div id="materialPanelHandle" class="material-panel-header">
+          <span>色彩与材质</span>
+          <button id="closeMaterialEditor" type="button" aria-label="关闭材质编辑">×</button>
+        </div>
+        <div class="material-panel-body">
+          <div class="material-view-row">
+            <button id="materialTopView" type="button">轴向视角调整</button>
+            <button id="materialFrontView" type="button">径向视角调整</button>
+          </div>
+          <label class="material-row">渐变起点
+            <input id="materialColorA" type="color" value="#ff2d2d">
+          </label>
+          <label class="material-row">渐变终点
+            <input id="materialColorB" type="color" value="#ffffff">
+          </label>
+          <label class="material-row">噪点强度
+            <input id="materialNoise" type="range" min="0" max="1" step="0.01" value="0">
+          </label>
+          <label class="material-row">噪点尺度
+            <input id="materialNoiseScale" type="range" min="1" max="18" step="1" value="7">
+          </label>
+          <label class="material-row">粗糙颗粒
+            <input id="materialRoughness" type="range" min="0" max="1" step="0.01" value="0.35">
+          </label>
+          <label class="material-row">金属高光
+            <input id="materialMetallic" type="range" min="0" max="1" step="0.01" value="0">
+          </label>
+          <label class="material-row">自发光
+            <input id="materialEmission" type="range" min="0" max="1" step="0.01" value="0">
+          </label>
+          <label class="material-row">纸张纹理
+            <input id="materialPaper" type="range" min="0" max="1" step="0.01" value="0">
+          </label>
+          <label class="material-row">整体透明度
+            <input id="materialOpacity" type="range" min="0" max="1" step="0.01" value="1">
+          </label>
+          <label class="material-row">混合方式
+            <select id="materialBlend">
+              <option value="normal">正常</option>
+              <option value="multiply">正片叠底</option>
+              <option value="screen">滤色</option>
+              <option value="overlay">叠加</option>
+            </select>
+          </label>
+          <button id="applyMaterialEdit" class="material-apply-button" type="button">应用到当前素材</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div class="stage-tool-column" aria-label="视角与播放控制">
+    <button id="viewAxisParallel" class="stage-tool-button" type="button" title="轴向视角" aria-label="轴向视角">⊙</button>
+    <button id="viewBeautyAngle" class="stage-tool-button angle-view-button" type="button" title="45°视角" aria-label="45°视角"></button>
+    <button id="pauseRotation" class="stage-tool-button" type="button" title="暂停旋转" aria-label="暂停旋转">&#8545;</button>
+  </div>
+
+  <section class="asset-dock" aria-label="对象资源预览窗口">
+    <div class="dock-header">
+      <button id="dockToggle" class="dock-toggle" title="收起资源栏" aria-label="收起资源栏"></button>
+      <div class="dock-tabs">
+        <button class="dock-tab active" data-dock-tab="unit">旋转单元</button>
+        <button class="dock-tab" data-dock-tab="axis">轴线</button>
+        <button class="dock-tab" data-dock-tab="disk">同心圆盘</button>
+      </div>
+    </div>
+    <div class="dock-body">
+      <div id="dockGrid" class="dock-grid"></div>
+    </div>
+  </section>
+
+  <script src="vendor/three/three.min.js"></script>
+  <script src="vendor/three/OrbitControls.js"></script>
+  <script src="vendor/three/GLTFLoader.js"></script>
+  <script src="scripts/app.js"></script>
+
+  <script>
+  /* 素材名称行：只在上传了真实素材后才显示 × 和文件名 */
+  (function() {
+    const info = document.getElementById('unitAssetInfo');
+    const nameEl = document.getElementById('unitAssetName');
+    if (!info || !nameEl) return;
+
+    function syncAssetRow() {
+      const txt = (nameEl.textContent || '').trim();
+      const hasReal = txt !== '' && txt !== '默认素材';
+      info.style.display = hasReal ? 'grid' : 'none';
+    }
+
+    new MutationObserver(syncAssetRow).observe(nameEl, {
+      childList: true, characterData: true, subtree: true
+    });
+
+    syncAssetRow();
+  })();
+  </script>
+
+  <!-- 主题同步：morphbox-bridge 在 view=full 时跳过消息监听，需单独处理 -->
+  <script>
+  window.addEventListener('message', function(e) {
+    const d = e.data;
+    if (!d || d.type !== 'mb:theme') return;
+    const isLight = d.theme === 'light';
+    document.documentElement.classList.toggle('theme-light', isLight);
+    document.documentElement.classList.toggle('theme-dark', !isLight);
+    if (document.body) {
+      document.body.classList.toggle('theme-light', isLight);
+      document.body.classList.toggle('theme-dark', !isLight);
+    }
+  });
+  </script>
+
+  <!-- postMessage: receive export/record from shell -->
+  <script>
+  (function(){
+    let _ringRecorder = null;
+    let _ringChunks = [];
+    let _ringRecordMime = '';
+
+    function ringStartRecordAlpha() {
+      // Find the Three.js canvas (renderer)
+      const canvas = document.querySelector('canvas');
+      if (!canvas) { alert('找不到渲染画布'); return; }
+
+      // Try VP9 WebM (supports alpha channel)
+      const mimeOptions = [
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm'
+      ];
+      let chosenMime = '';
+      for (const m of mimeOptions) {
+        if (MediaRecorder.isTypeSupported(m)) { chosenMime = m; break; }
+      }
+      if (!chosenMime) { alert('当前浏览器不支持 WebM 视频录制'); return; }
+
+      const stream = canvas.captureStream(30);
+      _ringChunks = [];
+      _ringRecordMime = chosenMime;
+      _ringRecorder = new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 10000000 });
+      _ringRecorder.ondataavailable = e => { if (e.data.size > 0) _ringChunks.push(e.data); };
+      _ringRecorder.onstop = () => {
+        const blob = new Blob(_ringChunks, { type: _ringRecordMime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `ring-alpha-${Date.now()}.webm`; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        _ringRecorder = null; _ringChunks = [];
+        window.parent.postMessage({ type: 'mb:recordStopped' }, '*');
+      };
+      _ringRecorder.start();
+    }
+
+    function ringStopRecord() {
+      if (_ringRecorder && _ringRecorder.state !== 'inactive') _ringRecorder.stop();
+    }
+
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (!d) return;
+      if (d.type === 'mb:export') {
+        if (d.scale) { const el = document.querySelector('.export-scale'); if (el) el.value = d.scale; }
+        if (d.format) { const el = document.querySelector('.export-format'); if (el) el.value = d.format; }
+        const btn = document.querySelector('.export-trigger'); if (btn) btn.click();
+      } else if (d.type === 'mb:recordStart') {
+        ringStartRecordAlpha();
+      } else if (d.type === 'mb:recordStop') {
+        ringStopRecord();
+      }
+    });
+  })();
+  </script>
+  <script src="../../shared/morphbox-bridge.js"></script>
+  <script>
+  /* 画板背景调色盘 */
+  (function() {
+    const stage = document.getElementById('stage');
+    if (!stage) return;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:absolute;top:12px;right:12px;z-index:20;display:flex;align-items:center;gap:6px;';
+    const lbl = document.createElement('label');
+    lbl.title = '更改画板背景色';
+    lbl.style.cssText = 'width:30px;height:30px;border-radius:4px;cursor:pointer;background:rgba(30,30,30,0.75);border:1px solid rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.4);position:relative;backdrop-filter:blur(4px);';
+    lbl.innerHTML = '<input type="color" value="#000000" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none;flex-shrink:0;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01A1.49 1.49 0 0 1 12.64 19.5c0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z" stroke="rgba(255,255,255,0.75)" stroke-width="1.4" stroke-linecap="round"/><circle cx="6.5" cy="11.5" r="1.25" fill="rgba(255,255,255,0.75)"/><circle cx="9" cy="7.5" r="1.25" fill="rgba(255,255,255,0.75)"/><circle cx="14.5" cy="7" r="1.25" fill="rgba(255,255,255,0.75)"/><circle cx="17.5" cy="10" r="1.25" fill="rgba(255,255,255,0.75)"/></svg>';
+    const inp = lbl.querySelector('input');
+    const clr = document.createElement('button');
+    clr.title = '恢复默认背景'; clr.textContent = '×';
+    clr.style.cssText = 'display:none;width:24px;height:24px;border-radius:4px;background:rgba(30,30,30,0.75);color:rgba(255,255,255,0.7);border:1px solid rgba(255,255,255,0.18);cursor:pointer;font-size:14px;line-height:1;backdrop-filter:blur(4px);';
+    function applyColor(c) {
+      stage.style.setProperty('background-color', c, 'important');
+      clr.style.display = 'flex';
+      lbl.style.border = '2px solid ' + c;
+      lbl.style.boxShadow = '0 0 0 1px ' + c;
+    }
+    function resetColor() {
+      stage.style.removeProperty('background-color');
+      clr.style.display = 'none';
+      lbl.style.border = '1px solid rgba(255,255,255,0.18)';
+      lbl.style.boxShadow = '0 2px 8px rgba(0,0,0,0.4)';
+      inp.value = '#000000';
+    }
+    inp.addEventListener('input', function(e) { applyColor(e.target.value); });
+    inp.addEventListener('change', function(e) { applyColor(e.target.value); });
+    clr.addEventListener('click', resetColor);
+    wrap.appendChild(lbl); wrap.appendChild(clr); stage.appendChild(wrap);
+  })();
+  </script>
+</body>
+</html>

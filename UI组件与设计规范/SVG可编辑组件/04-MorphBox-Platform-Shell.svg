@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs><pattern id="checker" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#050505"/><rect width="8" height="8" fill="#fff" fill-opacity=".025"/><rect x="8" y="8" width="8" height="8" fill="#fff" fill-opacity=".025"/></pattern></defs>
+  <style>
+    .surface{fill:#131313}.surface2{fill:#1a1a1a}.line{stroke:#fff;stroke-opacity:.1}.strong{stroke:#fff;stroke-opacity:.22}
+    .txt{fill:#fff;font-family:Inter,Arial,sans-serif}.muted{fill:#fff;fill-opacity:.55;font-family:Inter,Arial,sans-serif}.faint{fill:#fff;fill-opacity:.3;font-family:Inter,Arial,sans-serif}.accent{fill:#7dd3fc}
+    .mono{fill:#7dd3fc;font-family:'Space Mono',Consolas,monospace;font-weight:700;letter-spacing:1.4px}.label{font-size:12px}.body{font-size:13px}.small{font-size:10px}
+  </style>
+  <rect width="1920" height="1080" fill="#0a0a0a"/>
+  <g id="topbar">
+    <rect width="1920" height="52" fill="#0a0a0a" stroke="#fff" stroke-opacity=".1"/>
+    <g id="brand" transform="translate(18 12)"><rect width="12" height="12" fill="#fff"/><rect x="16" width="12" height="12" fill="#7dd3fc"/><rect y="16" width="12" height="12" fill="#fff"/><rect x="16" y="16" width="12" height="12" fill="#fff"/><text class="txt label" font-weight="800" x="42" y="18">MorphBox</text><text class="muted small" x="116" y="18">变形盒</text></g>
+    <text class="accent label" font-weight="700" x="386" y="32">像素生成</text><text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.4" x="460" y="31">PIXEL MATRIX · DRAFT</text>
+    <text class="muted small" x="1640" y="32">☼</text><text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.2" x="1688" y="32">图层 · LAYERS</text><text class="muted body" x="1888" y="32">›</text>
+  </g>
+  <g id="tool-library" transform="translate(0 52)">
+    <rect width="260" height="1028" fill="#131313" stroke="#fff" stroke-opacity=".1"/>
+    <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.4" x="22" y="36">工具库 · TOOLS</text>
+    <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.1" x="22" y="86">⌄ 生成平面 · 2D GENERATION</text>
+    <g id="nav-contour" transform="translate(0 104)"><rect width="260" height="52" fill="#131313"/><rect x="24" y="19" width="10" height="10" fill="#7dd3fc"/><text class="txt label" x="48" y="23">轮廓提取</text><text class="muted small" x="48" y="39">Contour</text></g>
+    <g id="nav-matrix" transform="translate(0 156)"><rect width="260" height="52" fill="#131313"/><rect x="24" y="19" width="10" height="10" fill="#c4b5fd"/><text class="txt label" x="48" y="23">矩阵阵列</text><text class="muted small" x="48" y="39">Matrix Array</text></g>
+    <g id="nav-pixel-active" transform="translate(0 208)"><rect width="260" height="52" fill="#1a1a1a"/><rect width="3" height="52" fill="#7dd3fc"/><rect x="24" y="19" width="10" height="10" fill="#f472b6"/><text class="txt label" x="48" y="23">像素生成</text><text class="muted small" x="48" y="39">Pixel Matrix</text></g>
+    <text class="muted small" font-family="'Space Mono',Consolas,monospace" letter-spacing="1.1" x="22" y="326">⌄ 生成 3D · 3D GENERATION</text>
+    <g transform="translate(0 344)"><rect x="24" y="19" width="10" height="10" fill="#facc15"/><text class="txt label" x="48" y="23">环带</text><text class="muted small" x="48" y="39">Ring</text></g>
+  </g>
+  <g id="tool-settings" transform="translate(260 52)">
+    <rect width="300" height="1028" fill="#131313" stroke="#fff" stroke-opacity=".1"/>
+    <g id="header" transform="translate(22 22)">
+      <g id="mark"><rect width="14" height="14" fill="#fff"/><rect x="18" width="14" height="14" fill="#7dd3fc"/><rect y="18" width="14" height="14" fill="#fff"/><rect x="18" y="18" width="14" height="14" fill="#fff"/></g>
+      <text class="mono small" y="72">GENERATION TOOL</text><text class="txt" font-size="22" font-weight="800" y="112">像素生成</text><text class="muted" font-family="'Space Mono',Consolas,monospace" font-size="11" y="138">Dynamic Matrix</text>
+      <text class="muted label" y="178">上传图片或输入文字，生成可调节、</text><text class="muted label" y="198">可录制的像素生成矩阵视觉。</text>
+    </g>
+    <line class="line" x2="300" y1="256" y2="256"/>
+    <g id="settings" transform="translate(22 286)">
+      <text class="txt label" font-weight="700">画面状态</text>
+      <rect y="26" width="256" height="40" fill="#131313" stroke="#fff" stroke-opacity=".22"/><rect y="26" width="128" height="40" fill="#7dd3fc"/>
+      <text fill="#07131a" font-family="Inter" font-size="12" font-weight="700" x="64" y="51" text-anchor="middle">动态</text><text class="txt label" x="192" y="51" text-anchor="middle">静态</text>
+      <text class="txt label" y="108">像素尺寸</text><text class="accent label" x="230" y="108">8px</text><rect y="124" width="256" height="4" fill="#fff" fill-opacity=".22"/><rect x="24" y="116" width="20" height="20" fill="#7dd3fc"/>
+      <line class="line" x2="256" y1="176" y2="176"/>
+      <text class="txt label" font-weight="700" y="214">像素特效</text>
+      <rect y="234" width="80" height="38" fill="#131313" stroke="#7dd3fc"/><rect x="88" y="234" width="80" height="38" fill="#131313" stroke="#fff" stroke-opacity=".22"/><rect x="176" y="234" width="80" height="38" fill="#131313" stroke="#fff" stroke-opacity=".22"/>
+      <text class="accent small" font-weight="700" x="40" y="258" text-anchor="middle">基础像素</text><text class="txt small" x="128" y="258" text-anchor="middle">故障风格</text><text class="txt small" x="216" y="258" text-anchor="middle">半调网点</text>
+      <rect y="290" width="256" height="44" fill="#1a1a1a" stroke="#fff" stroke-opacity=".1"/><rect x="14" y="303" width="16" height="16" fill="#7dd3fc"/><path d="M18 311l3 3 6-7" fill="none" stroke="#07131a" stroke-width="2"/><text class="txt label" x="42" y="317">缝隙底色</text><rect x="224" y="303" width="16" height="16" fill="#050505" stroke="#fff" stroke-opacity=".22"/>
+    </g>
+  </g>
+  <g id="canvas" transform="translate(560 52)">
+    <rect width="1040" height="1028" fill="url(#checker)" stroke="#fff" stroke-opacity=".1"/>
+    <line class="line" x1="520" x2="520" y2="1028"/><line class="line" x2="1040" y1="514" y2="514"/>
+    <g id="pixel-preview" transform="translate(350 330)" fill="#7dd3fc">
+      <rect width="64" height="38"/><rect x="82" width="64" height="38"/><rect x="164" width="64" height="38"/><rect x="246" width="64" height="38"/>
+      <rect y="56" width="64" height="38"/><rect x="82" y="56" width="64" height="38"/><rect x="164" y="56" width="64" height="38"/><rect x="246" y="56" width="64" height="38"/>
+      <rect y="112" width="64" height="38"/><rect x="82" y="112" width="64" height="38"/><rect x="164" y="112" width="64" height="38"/><rect x="246" y="112" width="64" height="38"/>
+      <rect y="168" width="64" height="38"/><rect x="82" y="168" width="64" height="38"/><rect x="164" y="168" width="64" height="38"/><rect x="246" y="168" width="64" height="38"/>
+    </g>
+    <g transform="translate(880 20)"><rect width="136" height="36" fill="#131313" stroke="#fff" stroke-opacity=".22"/><text class="txt label" x="68" y="23" text-anchor="middle">⌂ 重置视角</text></g>
+  </g>
+  <g id="layers" transform="translate(1600 52)">
+    <rect width="320" height="1028" fill="#131313" stroke="#fff" stroke-opacity=".1"/>
+    <g id="layer-row-active" transform="translate(0 18)"><rect width="320" height="48" fill="#1a1a1a"/><rect width="4" height="48" fill="#f472b6"/><text class="faint label" x="18" y="29">⋮⋮</text><text class="txt label" x="48" y="29">像素生成 1</text><text class="accent label" x="220" y="29">◉</text><text class="muted label" x="252" y="29">♧</text><text class="muted label" x="284" y="29">⌫</text></g>
+    <g id="export" transform="translate(14 886)"><rect width="292" height="46" fill="#fff"/><text fill="#000" font-family="Inter" font-size="12" font-weight="700" x="146" y="28" text-anchor="middle">导出当前图层 · PNG</text><rect y="58" width="292" height="46" fill="#131313" stroke="#fff" stroke-opacity=".22"/><text class="txt label" font-weight="700" x="146" y="86" text-anchor="middle">导出当前图层 · SVG</text></g>
+  </g>
+</svg>

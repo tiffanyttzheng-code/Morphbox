@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MorphBox · 变形盒</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* =====================================================
+     THEME TOKENS
+     ===================================================== */
+  :root, html.theme-dark {
+    --bg: #000;
+    --surface: #0a0a0a;
+    --surface-2: #131313;
+    --surface-hover: #1a1a1a;
+    --border: rgba(255,255,255,0.10);
+    --border-strong: rgba(255,255,255,0.22);
+    --text: #ffffff;
+    --text-muted: rgba(255,255,255,0.55);
+    --text-faint: rgba(255,255,255,0.30);
+    --accent: #7DD3FC;
+    --accent-soft: rgba(125,211,252,0.16);
+    --primary-bg: #ffffff;
+    --primary-fg: #000000;
+    --danger: #f87171;
+  }
+  html.theme-light {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f6f5f0;
+    --surface-hover: #ECECE6;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.22);
+    --text: #111111;
+    --text-muted: rgba(0,0,0,0.55);
+    --text-faint: rgba(0,0,0,0.32);
+    --accent: #0284C7;
+    --accent-soft: rgba(2,132,199,0.10);
+    --primary-bg: #111111;
+    --primary-fg: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "微软雅黑", 'Inter', -apple-system, "PingFang SC", sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; }
+
+  /* =====================================================
+     COVER / SHELL MODES
+     ===================================================== */
+  body.mode-cover .shell { display: none; }
+  body.mode-cover .cover-frame { display: block; }
+  body.mode-shell .cover-frame { display: none; }
+  .cover-frame {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    border: 0; background: #000;
+    z-index: 1;
+  }
+
+  /* =====================================================
+     SHELL LAYOUT — 3 columns × 2 rows
+     ===================================================== */
+  .shell {
+    --col-nav: 200px;
+    --col-layers: 240px;
+    --col-collapsed: 32px;
+    display: grid;
+    grid-template-columns: var(--col-nav) minmax(0,1fr) var(--col-layers);
+    grid-template-rows: 44px 1fr;
+    height: 100vh; width: 100vw;
+  }
+  .shell.nav-collapsed    { --col-nav: var(--col-collapsed); }
+  .shell.layers-collapsed { --col-layers: var(--col-collapsed); }
+
+  /* ---------- TOP ROW headers ---------- */
+  .brand {
+    grid-column: 1; grid-row: 1;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 6px 0 14px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+    overflow: hidden;
+  }
+  .brand-link { display: flex; align-items: center; gap: 8px; flex: 1; cursor: pointer; overflow: hidden; }
+  .brand-link:hover .brand-name { color: var(--accent); }
+  .brand-mark {
+    width: 20px; height: 20px;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: 2px; flex-shrink: 0;
+  }
+  .brand-mark i { display: block; background: var(--text); }
+  .brand-mark i:nth-child(2) { background: var(--accent); }
+  .brand-logo-wordmark {
+    height: 17px; width: auto; flex-shrink: 0;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .brand-logo-light { display: none; }
+  html.theme-light .brand-logo-dark { display: none; }
+  html.theme-light .brand-logo-light { display: block; }
+  .brand-cn {
+    font-family: 'Space Mono', monospace;
+    font-size: 9.5px; font-weight: 400;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+  }
+  .brand-link:hover .brand-cn { color: var(--accent); }
+  .brand-name {
+    font-weight: 900; font-size: 13px;
+    letter-spacing: 0.04em; transition: color 0.2s;
+    overflow: hidden; white-space: nowrap;
+  }
+  .brand-name small {
+    margin-left: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9.5px; font-weight: 400;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+  }
+  .shell.nav-collapsed .brand-link { display: none; }
+
+  .col-header {
+    height: 44px;
+    display: flex; align-items: center;
+    padding: 0 8px 0 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    user-select: none;
+    overflow: hidden;
+  }
+  .col-header-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-header   { display: none; }
+  .preview-header { grid-column: 2; grid-row: 1; }
+  .layers-header  { grid-column: 3; grid-row: 1; border-left:  1px solid var(--border); }
+
+  .preview-header .preview-title-name { color: var(--text); font-weight: 700; }
+  .preview-header .preview-title-en { margin-left: 6px; color: var(--text-faint); }
+
+  .collapse-btn {
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+    background: transparent; border: 0;
+    color: var(--text-muted); cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.15s, background 0.15s;
+  }
+  .collapse-btn:hover { color: var(--text); background: var(--surface-hover); }
+  .collapse-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+
+  .topbar-actions {
+    display: flex; align-items: center; gap: 4px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+    background: transparent; border: 0;
+    color: var(--text-muted); cursor: pointer;
+    border-radius: 4px;
+  }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+
+  /* =====================================================
+     COL 1 — Tool nav
+     ===================================================== */
+  .navcol {
+    grid-column: 1; grid-row: 2;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+  .navcol::-webkit-scrollbar { width: 6px; }
+  .navcol::-webkit-scrollbar-thumb { background: var(--border-strong); }
+  .nav-tools-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 0 10px;
+  }
+  .nav-tools-wrap::-webkit-scrollbar { width: 6px; }
+  .nav-tools-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); }
+  .nav-settings {
+    flex-shrink: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .nav-settings-title {
+    padding: 10px 14px 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-stack { display: none; }
+  .settings-empty {
+    padding: 12px 14px 14px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+  .nav-section-title {
+    padding: 0 14px 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9.5px; letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .nav-group { margin-bottom: 2px; }
+  .nav-group-head {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%;
+    padding: 7px 14px;
+    background: transparent; border: 0;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 9.5px; letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: left;
+  }
+  .nav-group-head:hover { color: var(--text); }
+  .nav-group-head .caret {
+    width: 5px; height: 5px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.18s;
+  }
+  .nav-group.open .nav-group-head .caret { transform: rotate(45deg); }
+  .nav-group-head > span:not(.caret):not(.count) {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+  }
+  .nav-group-head .count { flex-shrink: 0; font-size: 9.5px; color: var(--text-faint); }
+  .nav-tools { display: none; padding: 2px 0 6px; }
+  .nav-group.open .nav-tools { display: block; }
+  .nav-tool {
+    display: flex; align-items: center; gap: 9px;
+    width: 100%;
+    padding: 7px 14px 7px 28px;
+    background: transparent; border: 0;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 11.5px;
+    text-align: left;
+  }
+  .nav-tool:hover { background: var(--surface-hover); }
+  .nav-tool.active {
+    background: var(--surface-hover);
+    border-left: 2px solid var(--accent);
+    padding-left: 26px;
+  }
+  .nav-tool-swatch { width: 8px; height: 8px; flex-shrink: 0; }
+  .nav-tool-text { display: flex; flex-direction: column; gap: 1px; line-height: 1.25; overflow: hidden; min-width: 0; }
+  .nav-tool-text .zh { font-weight: 500; }
+  .nav-tool-text .en {
+    font-family: 'Space Mono', monospace;
+    font-size: 8.5px;
+    color: var(--text-faint);
+    letter-spacing: 0.04em;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  /* collapsed nav: only swatches */
+  .shell.nav-collapsed .navcol { padding: 12px 0; overflow: hidden; display: block; }
+  .shell.nav-collapsed .nav-section-title,
+  .shell.nav-collapsed .nav-group-head,
+  .shell.nav-collapsed .nav-tool-text,
+  .shell.nav-collapsed .nav-settings { display: none; }
+  .shell.nav-collapsed .nav-tools { display: block !important; padding: 0; }
+  .shell.nav-collapsed .nav-tool { padding: 8px 0; justify-content: center; }
+  .shell.nav-collapsed .nav-tool-swatch { width: 10px; height: 10px; }
+
+  /* =====================================================
+     COL 2 — Panel
+     COL 3 — Preview
+     Both work the same: stack iframes, show only active.
+     ===================================================== */
+  .panelcol { display: none; }
+  .previewcol {
+    grid-column: 2; grid-row: 2;
+    background: var(--bg);
+    position: relative; overflow: hidden;
+  }
+  .iframe-stack { position: absolute; inset: 0; }
+  .iframe-stack iframe {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    border: 0;
+    background: transparent;
+    visibility: hidden;
+  }
+  .iframe-stack iframe.active { visibility: visible; }
+
+  .col-empty {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    text-align: center;
+    color: var(--text-muted);
+    pointer-events: none;
+    padding: 24px;
+  }
+  .col-empty h3 {
+    margin: 0 0 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text);
+  }
+  .col-empty p { margin: 0; font-size: 12px; line-height: 1.55; max-width: 320px; }
+
+  .panel-notice {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column;
+    padding: 22px;
+    background: var(--surface);
+  }
+  .panel-notice.show { display: flex; }
+  .panel-notice .eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 9.5px; letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .panel-notice h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+  .panel-notice .en-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 10.5px; color: var(--text-muted);
+    letter-spacing: 0.06em; margin-bottom: 18px;
+  }
+  .panel-notice p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text-muted); }
+
+  /* collapsed states */
+  .shell.panel-collapsed .panelcol > * { visibility: hidden; }
+  .shell.panel-collapsed .panel-header .col-header-title { display: none; }
+  .shell.layers-collapsed .layerscol > .layers-list,
+  .shell.layers-collapsed .layerscol > .layers-foot { visibility: hidden; }
+  .shell.layers-collapsed .layers-header .col-header-title { display: none; }
+
+  /* =====================================================
+     COL 4 — Layers
+     ===================================================== */
+  .layerscol {
+    grid-column: 3; grid-row: 2;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .layers-list {
+    flex: 1; min-height: 0;
+    overflow-y: auto;
+    padding: 6px 0;
+  }
+  .layers-list::-webkit-scrollbar { width: 6px; }
+  .layers-list::-webkit-scrollbar-thumb { background: var(--border-strong); }
+  .layers-empty {
+    padding: 24px 14px;
+    color: var(--text-muted);
+    font-size: 11.5px; line-height: 1.6;
+    text-align: center;
+  }
+  .layers-empty b { color: var(--text); font-weight: 700; }
+
+  .layer-row {
+    display: flex; align-items: stretch; gap: 4px;
+    padding-right: 6px;
+    min-height: 36px;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    transition: background 0.12s;
+  }
+  .layer-row:hover { background: var(--surface-hover); }
+  .layer-row.active { background: var(--accent-soft); }
+  .layer-row.dragging-over { box-shadow: inset 0 2px 0 var(--accent); }
+  .layer-row.layer-hidden .layer-name { opacity: 0.45; text-decoration: line-through; }
+  .layer-row.locked .layer-name::after { content: " 🔒"; font-size: 9px; }
+
+  .layer-strip {
+    width: 4px;
+    align-self: stretch;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .layer-row.active .layer-strip { width: 6px; }
+  .layer-handle {
+    width: 14px;
+    align-self: stretch;
+    cursor: grab;
+    display: grid; place-items: center;
+    color: var(--text-faint);
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .layer-handle:hover { color: var(--text); }
+  .layer-name {
+    flex: 1; min-width: 0;
+    align-self: center;
+    font-size: 11.5px;
+    font-weight: 500;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--text);
+    padding: 6px 4px;
+    border: 1px solid transparent;
+    background: transparent;
+  }
+  .layer-name[contenteditable="true"] {
+    border-color: var(--accent);
+    outline: none;
+    text-overflow: clip;
+    background: var(--surface-2);
+  }
+  .layer-actions {
+    display: flex; gap: 1px;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .layer-act {
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+    background: transparent; border: 0;
+    color: var(--text-muted);
+    cursor: pointer; border-radius: 2px;
+  }
+  .layer-act:hover { color: var(--text); background: var(--surface-hover); }
+  .layer-act.danger:hover { color: var(--danger); }
+  .layer-act svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .layer-act.on { color: var(--accent); }
+
+  .layers-foot {
+    border-top: 1px solid var(--border);
+    padding: 8px 10px 16px;
+    display: flex; flex-direction: column; gap: 5px;
+    background: var(--surface-2);
+    flex-shrink: 0;
+    margin-bottom: 12px;
+  }
+  /* ── Export panel ── */
+  .exp-rows { display: flex; flex-direction: column; gap: 5px; margin-bottom: 4px; }
+  .exp-row {
+    display: grid;
+    grid-template-columns: 72px 64px 1fr;
+    gap: 6px; align-items: center;
+  }
+  .exp-select {
+    background: transparent; border: none; border-bottom: 1.5px solid var(--accent);
+    color: var(--text); font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase; cursor: pointer; outline: none;
+    padding: 0 16px 2px 0; height: 24px; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='7'><path d='M1 1l4 4 4-4' stroke='%237DD3FC' stroke-width='1.5' fill='none'/></svg>");
+    background-repeat: no-repeat; background-position: right 2px center;
+  }
+  .exp-select option { background: #111; }
+  .exp-fmt-label {
+    color: var(--text); font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+    border-bottom: 1.5px solid var(--accent); padding-bottom: 2px; height: 24px;
+    display: flex; align-items: flex-end;
+  }
+  .exp-row-btn {
+    height: 34px; border: 1.5px solid var(--text); border-radius: 5px;
+    background: var(--surface); color: var(--text);
+    font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700;
+    letter-spacing: .06em; cursor: pointer; transition: background .12s, color .12s;
+  }
+  .exp-row-btn:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+  .exp-row-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+  /* Full-width action buttons */
+  .exp-action {
+    display: block; width: 100%; height: 40px; margin-top: 4px;
+    border: 1.5px solid var(--text); border-radius: 6px;
+    background: var(--surface); color: var(--text);
+    font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+    letter-spacing: .04em; cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .exp-action:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+  .exp-action:disabled { opacity: .3; cursor: not-allowed; }
+  .exp-action.recording { border-color: #ef4444; color: #ef4444; animation: rec-pulse .9s ease-in-out infinite; }
+  @keyframes rec-pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+  /* legacy – kept for compatibility */
+  .export-btn { display: none; }
+  .export-hint { display: none; }
+
+  /* =====================================================
+     TOAST
+     ===================================================== */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    padding: 10px 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 1500;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body class="mode-cover">
+
+<iframe class="cover-frame" id="coverFrame" src="tools/封面/morphbox-封面.html?v=20260601-1"></iframe>
+
+<div class="shell" id="shell">
+
+  <!-- Row 1 -->
+  <div class="brand">
+    <div class="brand-link" id="brandLink" title="返回封面">
+      <!-- 单个像素 Logo（来自 单个logo.svg） -->
+      <svg width="20" height="20" viewBox="0 0 294 294" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="flex-shrink:0;margin-right:2px;">
+        <path d="M61.8948 0H0V61.8948H61.8948V0Z"           fill="currentColor"/>
+        <path d="M139.264 0H77.3691V61.8949H139.264V0Z"     fill="currentColor"/>
+        <path d="M216.632 0H154.737V61.8949H216.632V0Z"     fill="currentColor"/>
+        <path d="M294 0H232.105V61.8949H294V0Z"             fill="currentColor"/>
+        <path d="M61.8949 77.3672H0V139.262H61.8949V77.3672Z"       fill="currentColor"/>
+        <path d="M139.264 77.3672H77.3691V139.262H139.264V77.3672Z" fill="currentColor"/>
+        <path d="M216.632 77.3672H154.737V139.262H216.632V77.3672Z" fill="currentColor"/>
+        <path d="M61.8949 154.738H0V216.633H61.8949V154.738Z"       fill="currentColor"/>
+        <path d="M139.264 154.738H77.3691V216.633H139.264V154.738Z" fill="currentColor"/>
+        <path d="M216.632 154.738H154.737V216.633H216.632V154.738Z" fill="currentColor"/>
+        <path d="M294 154.738H232.105V216.633H294V154.738Z"         fill="currentColor"/>
+        <path d="M61.8949 232.105H0V294H61.8949V232.105Z"           fill="currentColor"/>
+        <path d="M216.632 232.105H154.737V294H216.632V232.105Z"     fill="currentColor"/>
+        <path d="M294 232.105H232.105V294H294V232.105Z"             fill="currentColor"/>
+        <path d="M172.496 38H148V62.4963H172.496V38Z"   fill="var(--accent)"/>
+        <path d="M244.496 186H220V210.496H244.496V186Z" fill="var(--accent)"/>
+        <path d="M55.4963 143H31V167.496H55.4963V143Z"  fill="var(--accent)"/>
+      </svg>
+      <img class="brand-logo-wordmark brand-logo-dark" src="品牌/logo/morphbox-wordmark-white.svg" alt="MorphBox">
+      <img class="brand-logo-wordmark brand-logo-light" src="品牌/logo/morphbox-wordmark-dark.svg" alt="MorphBox">
+      <span class="brand-cn">变形盒</span>
+    </div>
+    <button class="collapse-btn" type="button" title="收起工具库" data-col="nav">
+      <svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg>
+    </button>
+  </div>
+
+  <div class="col-header preview-header">
+    <span class="col-header-title" id="previewHeaderTitle"><span class="preview-title-name">预览</span><span class="preview-title-en">Preview</span></span>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeToggle" title="切换日间/夜间">
+        <svg viewBox="0 0 24 24"><path d="M12 3v1.5M12 19.5V21M4.5 12H3M21 12h-1.5M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/><circle cx="12" cy="12" r="4"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="col-header layers-header">
+    <span class="col-header-title">图层 · Layers</span>
+    <button class="collapse-btn" type="button" title="收起图层面板" data-col="layers">
+      <svg viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></svg>
+    </button>
+  </div>
+
+  <!-- Row 2 -->
+  <aside class="navcol" id="navcol">
+    <div class="nav-tools-wrap" id="navToolsWrap">
+      <div class="nav-section-title">工具库 · Tools</div>
+    </div>
+    <div class="nav-settings" id="navSettings">
+      <div class="nav-settings-title">工具设置 · Settings</div>
+      <div class="panel-stack" id="panelStack"></div>
+      <div class="settings-empty" id="settingsEmpty">先选择一个工具，设置会出现在这里。</div>
+    </div>
+  </aside>
+
+  <section class="panelcol"></section>
+
+  <main class="previewcol">
+    <div class="iframe-stack" id="previewStack"></div>
+    <div class="col-empty" id="previewEmpty">
+      <div>
+        <h3>EMPTY PREVIEW</h3>
+        <p>选择工具或图层后，<br>预览将出现在这里。</p>
+      </div>
+    </div>
+  </main>
+
+  <aside class="layerscol">
+    <div class="layers-list" id="layersList">
+      <div class="layers-empty">
+        <p>还没有图层。<br>从左侧<b>工具库</b>点击任意工具，<br>即可创建一个图层。</p>
+      </div>
+    </div>
+    <div class="layers-foot" id="exportPanel">
+      <!-- 行式导出：[缩放] [格式] [导出图层] -->
+      <div class="exp-rows" id="expRows">
+        <!-- 行模板由 JS 动态生成 -->
+      </div>
+      <!-- 全宽操作按钮由 JS 动态生成 -->
+    </div>
+  </aside>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================
+ * MorphBox · Shell V5 — Layers-only, no canvas
+ * ===================================================== */
+
+const COVER_SRC = 'tools/封面/morphbox-封面.html?v=20260601-1';
+
+/* ---------- Tool catalog ---------- */
+const TOOLS = {
+  matrix:     { id:'matrix',    nameZh:'矩阵阵列',    nameEn:'Matrix Array', src:'tools/生成平面/阵列.html',           splittable:false, formats:['png','svg'], color:'#C4B5FD' },
+  pixel:      { id:'pixel',     nameZh:'像素生成',    nameEn:'Pixel Matrix', src:'tools/生成平面/像素p.html',          splittable:false, formats:['png','svg'], color:'#F472B6' },
+  halftone:   { id:'halftone',  nameZh:'半调网点',    nameEn:'Halftone',     src:'tools/生成平面/半调网点生成器.html', splittable:false, formats:['png'],       color:'#A5F3FC' },
+  ring:       { id:'ring',      nameZh:'环带',        nameEn:'Ring',         src:'tools/生成3D/环带/环带.html',         splittable:false, formats:['png','svg'], color:'#FCD34D' }
+};
+
+const NAV_GROUPS = [
+  { id:'2d',  nameZh:'生成平面', nameEn:'2D Generation', toolIds:['matrix','pixel'] },
+  { id:'3d',  nameZh:'生成 3D',  nameEn:'3D Generation', toolIds:['ring'] },
+  { id:'img', nameZh:'图像处理', nameEn:'Image Process', toolIds:['pixel','matrix'] }
+];
+
+const COVER_CATEGORY_OK = new Set(['2d', '3d', 'img']);
+function currentThemeName() {
+  return document.documentElement.classList.contains('theme-light') ? 'light' : 'dark';
+}
+function toolSrc(tool, inst, view) {
+  return `${tool.src}?inst=${encodeURIComponent(inst)}&view=${view}&theme=${currentThemeName()}`;
+}
+
+/* ---------- State ---------- */
+const state = {
+  layers: [],         // {id,toolId,name,visible,locked}
+  activeLayerId: null,
+  toolCounter: {},
+  layerDrag: null,
+  pendingToolId: null,
+  pendingFrame: null
+};
+
+/* ---------- DOM refs ---------- */
+const body = document.body;
+const shellEl = document.getElementById('shell');
+const navEl = document.getElementById('navcol');
+const navToolsWrapEl = document.getElementById('navToolsWrap');
+const panelStackEl = document.getElementById('panelStack');
+const previewStackEl = document.getElementById('previewStack');
+const panelEmptyEl = document.getElementById('settingsEmpty');
+const previewEmptyEl = document.getElementById('previewEmpty');
+const panelNoticeEl = null;
+const panelNoticeTitle = null;
+const panelNoticeEn    = null;
+const panelHeaderTitle = null;
+const previewHeaderTitle = document.getElementById('previewHeaderTitle');
+const layersListEl = document.getElementById('layersList');
+const brandLinkEl = document.getElementById('brandLink');
+const themeToggleEl = document.getElementById('themeToggle');
+// exportActivePngBtn/Svg removed — handled by unified export panel
+const toastEl = document.getElementById('toast');
+
+/* ---------- Sidebar (tool nav) ---------- */
+function renderSidebar() {
+  navToolsWrapEl.querySelectorAll('.nav-group').forEach(n => n.remove());
+  NAV_GROUPS.forEach((group, idx) => {
+    const groupEl = document.createElement('div');
+    groupEl.className = 'nav-group' + (idx < 2 ? ' open' : '');
+    const head = document.createElement('button');
+    head.className = 'nav-group-head';
+    head.type = 'button';
+    head.innerHTML = `<span class="caret"></span><span>${group.nameZh} · ${group.nameEn}</span><span class="count">${group.toolIds.length || '—'}</span>`;
+    head.addEventListener('click', () => groupEl.classList.toggle('open'));
+    groupEl.appendChild(head);
+
+    const list = document.createElement('div');
+    list.className = 'nav-tools';
+    group.toolIds.forEach(toolId => {
+      const tool = TOOLS[toolId];
+      if (!tool) return;
+      const btn = document.createElement('button');
+      btn.className = 'nav-tool';
+      btn.type = 'button';
+      btn.dataset.toolId = toolId;
+      btn.title = `${tool.nameZh} · ${tool.nameEn}`;
+      btn.innerHTML = `
+        <span class="nav-tool-swatch" style="background:${tool.color}"></span>
+        <span class="nav-tool-text">
+          <span class="zh">${tool.nameZh}</span>
+          <span class="en">${tool.nameEn}</span>
+        </span>`;
+      btn.addEventListener('click', () => openToolDraft(toolId));
+      list.appendChild(btn);
+    });
+    groupEl.appendChild(list);
+    navToolsWrapEl.appendChild(groupEl);
+  });
+}
+
+/* ---------- Layers ---------- */
+function makeLayer(toolId) {
+  const tool = TOOLS[toolId];
+  if (!tool) return null;
+  state.toolCounter[toolId] = (state.toolCounter[toolId] || 0) + 1;
+  const num = state.toolCounter[toolId];
+  return {
+    id: 'layer-' + Date.now().toString(36) + '-' + Math.floor(Math.random()*1000),
+    toolId,
+    name: `${tool.nameZh} ${num}`,
+    visible: true,
+    locked: false
+  };
+}
+
+function addLayer(toolId) {
+  const layer = makeLayer(toolId);
+  if (!layer) return;
+  state.layers.push(layer);
+  /* Lazily mount the preview iframe immediately so it can receive uploads, but the panel iframe lazy mounts on activation. */
+  ensurePanelIframe(layer);
+  ensurePreviewIframe(layer);
+  setActiveLayer(layer.id);
+  renderLayers();
+  if (!body.classList.contains('mode-shell')) revealShell();
+  toast(`已添加图层 · ${layer.name}`);
+}
+
+function setActiveNavTool(toolId) {
+  navToolsWrapEl.querySelectorAll('.nav-tool').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.toolId === toolId);
+  });
+}
+
+function openToolDraft(toolId) {
+  const tool = TOOLS[toolId];
+  if (!tool) return;
+  setActiveNavTool(toolId);
+  clearPendingDraft();
+  previewStackEl.querySelectorAll('iframe').forEach(f => f.classList.remove('active'));
+  panelStackEl.querySelectorAll('iframe').forEach(f => f.classList.remove('active'));
+  panelEmptyEl.textContent = `${tool.nameZh} · 工具面板已内嵌于右侧画布区。`;
+  panelEmptyEl.style.display = 'grid';
+  previewEmptyEl.style.display = 'none';
+  previewHeaderTitle.innerHTML = `<span class="preview-title-name">${escapeHtml(tool.nameZh)}</span><span class="preview-title-en">${tool.nameEn} · Draft</span>`;
+
+  const frame = document.createElement('iframe');
+  const draftId = 'draft-' + Date.now().toString(36);
+  frame.src = toolSrc(tool, draftId, tool.splittable ? 'canvas' : 'full');
+  frame.title = tool.nameZh + ' draft';
+  frame.dataset.role = 'draft';
+  frame.dataset.view = tool.splittable ? 'canvas' : 'full';
+  frame.dataset.toolId = toolId;
+  frame.classList.add('active');
+  frame.addEventListener('load', syncFrameTheme);
+  if (tool.splittable) {
+    const panelFrame = document.createElement('iframe');
+    panelFrame.src = toolSrc(tool, draftId, 'panel');
+    panelFrame.title = tool.nameZh + ' draft settings';
+    panelFrame.dataset.role = 'draft';
+    panelFrame.dataset.view = 'panel';
+    panelFrame.dataset.toolId = toolId;
+    panelFrame.classList.add('active');
+    panelFrame.addEventListener('load', syncFrameTheme);
+    panelFrame.addEventListener('load', () => attachDraftCommitListeners(panelFrame), { once: true });
+    panelStackEl.appendChild(panelFrame);
+  }
+  state.pendingToolId = toolId;
+  state.pendingFrame = frame;
+  if (!tool.splittable) {
+    frame.addEventListener('load', () => attachDraftCommitListeners(frame), { once: true });
+  }
+  previewStackEl.appendChild(frame);
+  if (!body.classList.contains('mode-shell')) revealShell();
+  toast(`已打开工具 · ${tool.nameZh}`);
+}
+
+function clearPendingDraft() {
+  previewStackEl.querySelectorAll('iframe[data-role="draft"]').forEach(n => n.remove());
+  panelStackEl.querySelectorAll('iframe[data-role="draft"]').forEach(n => n.remove());
+  state.pendingFrame = null;
+  state.pendingToolId = null;
+}
+
+function attachDraftCommitListeners(frame) {
+  let doc;
+  try { doc = frame.contentDocument; } catch (e) { return; }
+  if (!doc) return;
+  const commit = event => {
+    const target = event.target;
+    if (!target || !target.matches || !target.matches('input, select, textarea, button')) return;
+    commitDraftFrame(frame);
+  };
+  const commitButton = event => {
+    const target = event.target && event.target.closest && event.target.closest('button');
+    if (!target) return;
+    commitDraftFrame(frame);
+  };
+  doc.addEventListener('input', commit, true);
+  doc.addEventListener('change', commit, true);
+  doc.addEventListener('click', commitButton, true);
+}
+
+function commitDraftFrame(frame) {
+  if (!state.pendingToolId) return;
+  const layer = makeLayer(state.pendingToolId);
+  if (!layer) return;
+  previewStackEl.querySelectorAll('iframe[data-role="draft"]').forEach(f => {
+    f.dataset.role = 'full';
+    f.dataset.layerId = layer.id;
+    delete f.dataset.toolId;
+    f.title = layer.name + ' preview';
+  });
+  panelStackEl.querySelectorAll('iframe[data-role="draft"]').forEach(f => {
+    f.dataset.role = 'panel';
+    f.dataset.layerId = layer.id;
+    delete f.dataset.toolId;
+    f.title = layer.name + ' settings';
+  });
+  state.layers.push(layer);
+  state.pendingFrame = null;
+  state.pendingToolId = null;
+  setActiveLayer(layer.id);
+  renderLayers();
+  toast(`已创建图层 · ${layer.name}`);
+}
+
+function ensurePreviewIframe(layer) {
+  const tool = TOOLS[layer.toolId];
+  let f = previewStackEl.querySelector(`iframe[data-layer-id="${layer.id}"]`);
+  if (f) return f;
+  f = document.createElement('iframe');
+  /* always full UI — simpler & avoids per-tool view-splitting bugs */
+  f.src = toolSrc(tool, layer.id, tool.splittable ? 'canvas' : 'full');
+  f.title = tool.nameZh + ' preview';
+  f.dataset.role = 'full';
+  f.dataset.view = tool.splittable ? 'canvas' : 'full';
+  f.dataset.layerId = layer.id;
+  f.addEventListener('load', syncFrameTheme);
+  previewStackEl.appendChild(f);
+  return f;
+}
+function ensurePanelIframe(layer) {
+  const tool = TOOLS[layer.toolId];
+  if (!tool.splittable) return null;
+  let f = panelStackEl.querySelector(`iframe[data-layer-id="${layer.id}"]`);
+  if (f) return f;
+  f = document.createElement('iframe');
+  f.src = toolSrc(tool, layer.id, 'panel');
+  f.title = layer.name + ' settings';
+  f.dataset.role = 'panel';
+  f.dataset.view = 'panel';
+  f.dataset.layerId = layer.id;
+  f.addEventListener('load', syncFrameTheme);
+  panelStackEl.appendChild(f);
+  return f;
+}
+
+function setActiveLayer(layerId) {
+  clearPendingDraft();
+  state.activeLayerId = layerId;
+  const layer = state.layers.find(l => l.id === layerId);
+  if (layer) setActiveNavTool(layer.toolId);
+  syncCols();
+  syncLayerRowActive();
+  syncExportButtons();
+  syncPixelActions();
+}
+
+function removeLayer(layerId) {
+  const idx = state.layers.findIndex(l => l.id === layerId);
+  if (idx < 0) return;
+  const removed = state.layers.splice(idx, 1)[0];
+  previewStackEl.querySelectorAll(`iframe[data-layer-id="${layerId}"]`).forEach(n => n.remove());
+  panelStackEl.querySelectorAll(`iframe[data-layer-id="${layerId}"]`).forEach(n => n.remove());
+  if (state.activeLayerId === layerId) {
+    const next = state.layers[idx] || state.layers[idx - 1];
+    state.activeLayerId = next ? next.id : null;
+  }
+  if (!state.activeLayerId) setActiveNavTool(null);
+  syncCols();
+  renderLayers();
+  toast(`已删除 · ${removed.name}`);
+}
+
+function syncCols() {
+  previewStackEl.querySelectorAll('iframe').forEach(f => f.classList.remove('active'));
+  panelStackEl.querySelectorAll('iframe').forEach(f => f.classList.remove('active'));
+  panelEmptyEl.style.display = 'grid';
+  previewEmptyEl.style.display = 'grid';
+  previewHeaderTitle.innerHTML = '<span class="preview-title-name">预览</span><span class="preview-title-en">Preview</span>';
+
+  const layer = state.layers.find(l => l.id === state.activeLayerId);
+  if (!layer) return;
+  const tool = TOOLS[layer.toolId];
+  previewEmptyEl.style.display = 'none';
+  panelEmptyEl.style.display = 'grid';
+  panelEmptyEl.textContent = `${tool.nameZh} · 工具面板已内嵌于右侧画布区。`;
+  const pv = ensurePreviewIframe(layer);
+  pv.classList.add('active');
+  previewHeaderTitle.innerHTML = `<span class="preview-title-name">${escapeHtml(layer.name)}</span><span class="preview-title-en">${tool.nameEn}</span>`;
+}
+
+function syncLayerRowActive() {
+  layersListEl.querySelectorAll('.layer-row').forEach(r => {
+    r.classList.toggle('active', r.dataset.layerId === state.activeLayerId);
+  });
+}
+
+/* ---------- Layers panel render ---------- */
+function renderLayers() {
+  layersListEl.innerHTML = '';
+  const list = state.layers.slice().reverse();
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'layers-empty';
+    empty.innerHTML = '<p>还没有图层。<br>从左侧<b>工具库</b>点击任意工具，<br>即可创建一个图层。</p>';
+    layersListEl.appendChild(empty);
+    syncExportPanel();
+    return;
+  }
+  syncExportButtons();
+  list.forEach(layer => {
+    const tool = TOOLS[layer.toolId];
+    const row = document.createElement('div');
+    row.className = 'layer-row';
+    row.dataset.layerId = layer.id;
+    if (state.activeLayerId === layer.id) row.classList.add('active');
+    if (!layer.visible) row.classList.add('layer-hidden');
+    if (layer.locked) row.classList.add('locked');
+    row.innerHTML = `
+      <span class="layer-strip" style="background:${tool.color}"></span>
+      <span class="layer-handle" title="拖动排序">⋮⋮</span>
+      <span class="layer-name" data-name>${escapeHtml(layer.name)}</span>
+      <div class="layer-actions">
+        <button class="layer-act ${layer.visible ? 'on' : ''}" data-act="visibility" title="${layer.visible ? '隐藏' : '显示'}">
+          ${layer.visible
+            ? '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>'
+            : '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a3 3 0 0 0 4.2 4.2M8 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 4.1M6.5 6.6A17 17 0 0 0 2 12s3.5 7 10 7c1.4 0 2.6-.2 3.8-.6"/></svg>'}
+        </button>
+        <button class="layer-act ${layer.locked ? 'on' : ''}" data-act="lock" title="${layer.locked ? '解锁' : '锁定'}">
+          ${layer.locked
+            ? '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+            : '<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="1"/><path d="M8 11V8a4 4 0 0 1 7-2.7"/></svg>'}
+        </button>
+        <button class="layer-act" data-act="rename" title="重命名">
+          <svg viewBox="0 0 24 24"><path d="M14 4l6 6-12 12H2v-6L14 4z"/></svg>
+        </button>
+        <button class="layer-act danger" data-act="delete" title="删除图层">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/></svg>
+        </button>
+      </div>`;
+    row.addEventListener('click', e => {
+      if (e.target.closest('.layer-act') || e.target.closest('.layer-handle')) return;
+      if (e.target.closest('.layer-name[contenteditable="true"]')) return;
+      setActiveLayer(layer.id);
+    });
+    row.querySelector('[data-act="visibility"]').addEventListener('click', e => { e.stopPropagation(); toggleVisibility(layer); });
+    row.querySelector('[data-act="lock"]').addEventListener('click', e => { e.stopPropagation(); toggleLock(layer); });
+    row.querySelector('[data-act="rename"]').addEventListener('click', e => { e.stopPropagation(); startRename(row, layer); });
+    row.querySelector('[data-act="delete"]').addEventListener('click', e => {
+      e.stopPropagation();
+      if (!layer.locked || confirm(`「${layer.name}」已锁定，确认删除？`)) removeLayer(layer.id);
+    });
+    row.querySelector('[data-name]').addEventListener('dblclick', e => { e.stopPropagation(); startRename(row, layer); });
+    row.querySelector('.layer-handle').addEventListener('mousedown', e => startLayerDrag(e, layer, row));
+    layersListEl.appendChild(row);
+  });
+}
+
+function syncExportButtons() { syncExportPanel(); }
+
+function toggleVisibility(layer) {
+  layer.visible = !layer.visible;
+  renderLayers();
+  toast(layer.visible ? '已显示' : '已隐藏（导出时跳过）');
+}
+function toggleLock(layer) {
+  layer.locked = !layer.locked;
+  renderLayers();
+}
+function startRename(row, layer) {
+  const nameEl = row.querySelector('[data-name]');
+  nameEl.contentEditable = 'true';
+  nameEl.focus();
+  const range = document.createRange();
+  range.selectNodeContents(nameEl);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+  function finish() {
+    nameEl.contentEditable = 'false';
+    nameEl.removeEventListener('blur', finish);
+    nameEl.removeEventListener('keydown', onKey);
+    const newName = nameEl.textContent.trim() || layer.name;
+    layer.name = newName;
+    /* update header if active */
+    if (state.activeLayerId === layer.id) syncCols();
+  }
+  function onKey(e) {
+    if (e.key === 'Enter') { e.preventDefault(); nameEl.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); nameEl.textContent = layer.name; nameEl.blur(); }
+  }
+  nameEl.addEventListener('blur', finish);
+  nameEl.addEventListener('keydown', onKey);
+}
+
+/* ---------- Layer reorder ---------- */
+function startLayerDrag(e, layer, row) {
+  e.preventDefault();
+  e.stopPropagation();
+  state.layerDrag = { layerId: layer.id, fromY: e.clientY };
+  row.classList.add('dragging');
+}
+window.addEventListener('mousemove', e => {
+  if (!state.layerDrag) return;
+  const target = document.elementFromPoint(e.clientX, e.clientY);
+  const targetRow = target && target.closest('.layer-row');
+  layersListEl.querySelectorAll('.layer-row').forEach(r => r.classList.remove('dragging-over'));
+  if (targetRow && targetRow.dataset.layerId !== state.layerDrag.layerId) {
+    targetRow.classList.add('dragging-over');
+  }
+});
+window.addEventListener('mouseup', e => {
+  if (!state.layerDrag) return;
+  const target = document.elementFromPoint(e.clientX, e.clientY);
+  const targetRow = target && target.closest('.layer-row');
+  if (targetRow && targetRow.dataset.layerId !== state.layerDrag.layerId) {
+    reorderLayer(state.layerDrag.layerId, targetRow.dataset.layerId);
+  }
+  layersListEl.querySelectorAll('.layer-row').forEach(r => r.classList.remove('dragging-over', 'dragging'));
+  state.layerDrag = null;
+});
+function reorderLayer(layerId, beforeLayerId) {
+  const fromIdx = state.layers.findIndex(l => l.id === layerId);
+  if (fromIdx < 0) return;
+  const layer = state.layers.splice(fromIdx, 1)[0];
+  const toIdx = state.layers.findIndex(l => l.id === beforeLayerId);
+  if (toIdx < 0) state.layers.push(layer);
+  else state.layers.splice(toIdx + 1, 0, layer);
+  renderLayers();
+}
+
+/* =====================================================
+ * Bridge: forward postMessage between panel/preview iframes
+ * ===================================================== */
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'morphbox:openCategory') { handleCoverCategory(d.categoryId); return; }
+  if (!d.inst || !d.type) return;
+  if (d.type === 'mb:dirty') {
+    commitPendingDraftFromSource(e.source, d.inst);
+  } else if (d.type === 'mb:state' || d.type === 'mb:file') {
+    forwardToPeer(d);
+  } else if (d.type === 'mb:ready') {
+    const peerView = d.view === 'panel' ? 'canvas' : 'panel';
+    requestStateFromPeer(d.inst, peerView);
+  }
+});
+function commitPendingDraftFromSource(source, inst) {
+  if (!state.pendingToolId) return;
+  const drafts = [...panelStackEl.querySelectorAll('iframe[data-role="draft"]'), ...previewStackEl.querySelectorAll('iframe[data-role="draft"]')];
+  const frame = drafts.find(f => f.contentWindow === source) || drafts.find(f => getFrameInst(f) === inst);
+  if (frame) commitDraftFrame(frame);
+}
+function forwardToPeer(payload) {
+  const peerView = payload.from === 'panel' ? 'canvas' : 'panel';
+  const peer = [...panelStackEl.querySelectorAll('iframe'), ...previewStackEl.querySelectorAll('iframe')]
+    .find(f => f.dataset.view === peerView && f.src.includes(`inst=${encodeURIComponent(payload.inst)}`));
+  if (peer && peer.contentWindow) peer.contentWindow.postMessage(payload, '*');
+}
+function requestStateFromPeer(inst, peerView) {
+  const peer = [...panelStackEl.querySelectorAll('iframe'), ...previewStackEl.querySelectorAll('iframe')]
+    .find(f => f.dataset.view === peerView && f.src.includes(`inst=${encodeURIComponent(inst)}`));
+  if (peer && peer.contentWindow) {
+    peer.contentWindow.postMessage({ type:'mb:request-state', inst, from:'host' }, '*');
+  }
+}
+
+/* ---------- Cover bridge ---------- */
+function handleCoverCategory(catId) {
+  if (!COVER_CATEGORY_OK.has(catId)) { toast('该分类暂未开放 · Coming soon'); return; }
+  revealShell();
+}
+function revealShell() {
+  body.classList.remove('mode-cover');
+  body.classList.add('mode-shell');
+  const cf = document.getElementById('coverFrame');
+  if (cf && cf.src && !cf.src.endsWith('about:blank')) {
+    cf.dataset.lastSrc = cf.src;
+    cf.src = 'about:blank';
+  }
+}
+function goToCover() {
+  body.classList.remove('mode-shell');
+  body.classList.add('mode-cover');
+  const cf = document.getElementById('coverFrame');
+  if (cf && (cf.src.endsWith('about:blank') || !cf.src)) {
+    cf.src = cf.dataset.lastSrc || COVER_SRC;
+  }
+}
+brandLinkEl.addEventListener('click', goToCover);
+
+/* ---------- Theme ---------- */
+function setTheme(t) {
+  document.documentElement.classList.remove('theme-dark', 'theme-light');
+  document.documentElement.classList.add(t);
+  syncFrameTheme();
+  try { localStorage.setItem('morphbox.theme', t); } catch (e) {}
+}
+function syncFrameTheme() {
+  const theme = currentThemeName();
+  // 同步所有活跃 iframe（包括 preview 和 panel）
+  const allFrames = [
+    ...panelStackEl.querySelectorAll('iframe'),
+    ...previewStackEl.querySelectorAll('iframe')
+  ];
+  allFrames.forEach(frame => {
+    try {
+      // 1. postMessage（morphbox-bridge.js 处理）
+      if (frame.contentWindow) {
+        frame.contentWindow.postMessage({ type:'mb:theme', inst:getFrameInst(frame), theme }, '*');
+      }
+      // 2. 直接在 iframe 的 <html> 上切换 class（同源文件）
+      const doc = frame.contentDocument;
+      if (doc && doc.documentElement) {
+        doc.documentElement.classList.toggle('theme-light', theme === 'light');
+        doc.documentElement.classList.toggle('theme-dark',  theme === 'dark');
+        // 确保 body 也拿到 class（某些工具检测 body）
+        if (doc.body) {
+          doc.body.classList.toggle('theme-light', theme === 'light');
+          doc.body.classList.toggle('theme-dark',  theme === 'dark');
+        }
+      }
+      frame.contentWindow?.syncInitialDotColorToBoard?.();
+    } catch (e) {}
+  });
+}
+function getFrameInst(frame) {
+  try { return new URL(frame.src).searchParams.get('inst') || ''; }
+  catch (e) { return ''; }
+}
+themeToggleEl.addEventListener('click', () => {
+  const cur = document.documentElement.classList.contains('theme-light') ? 'theme-light' : 'theme-dark';
+  const next = cur === 'theme-light' ? 'theme-dark' : 'theme-light';
+  setTheme(next);
+  toast(next === 'theme-light' ? '已切换日间模式' : '已切换夜间模式');
+});
+
+/* ---------- Collapse columns ---------- */
+function toggleCollapse(col) {
+  const cls = `${col}-collapsed`;
+  shellEl.classList.toggle(cls);
+  /* flip arrow */
+  document.querySelectorAll(`[data-col="${col}"] svg path`).forEach(path => {
+    const collapsed = shellEl.classList.contains(cls);
+    if (col === 'layers') {
+      path.setAttribute('d', collapsed ? 'M14 6l-6 6 6 6' : 'M10 6l6 6-6 6');
+    } else {
+      path.setAttribute('d', collapsed ? 'M10 6l6 6-6 6' : 'M14 6l-6 6 6 6');
+    }
+  });
+}
+document.querySelectorAll('.collapse-btn').forEach(btn => {
+  btn.addEventListener('click', e => { e.stopPropagation(); toggleCollapse(btn.dataset.col); });
+  btn.addEventListener('mousedown', e => e.stopPropagation());
+});
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+}
+
+/* ---------- Cross-iframe messages ---------- */
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'mb:toast') toast(d.msg || '');
+  if (d.type === 'mb:recordStopped') {
+    _recState.isRecording = false;
+    // Reset all recording buttons
+    ['ring-video','px-video','px-gif'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.classList.remove('recording');
+      const defaults = { 'ring-video':'● 录制视频 · Alpha', 'px-video':'● 录制视频', 'px-gif':'● 录制 GIF' };
+      btn.textContent = defaults[id];
+    });
+  }
+});
+
+/* ---------- helpers ---------- */
+/* =====================================================
+ * Export Panel — unified design
+ * Each tool defines rows[] (inline export) + actions[] (full-width buttons)
+ * ===================================================== */
+
+/* ---------- Export via postMessage to active iframe ---------- */
+function sendMsgToActiveFrame(msg) {
+  const frame = previewStackEl.querySelector('iframe.active');
+  if (frame && frame.contentWindow) frame.contentWindow.postMessage(msg, '*');
+}
+
+// Recording state per tool
+const _recState = { isRecording: false, toolId: null };
+
+/* Tool export configs ─────────────────────────────────
+   rows:    [ { scale: bool, formats: ['png','jpg','svg'], label: '导出图层' } ]
+   actions: [ { id, label, handler } ]
+*/
+function getToolExportCfg(toolId) {
+  switch (toolId) {
+    case 'ring':
+      return {
+        rows: [{ scale: true, formats: ['png','jpg','svg'], label: '导出图层' }],
+        actions: [
+          { id: 'ring-svg',   label: '导出静态 SVG',       handler: () => sendMsgToActiveFrame({ type:'mb:export', format:'svg', scale: _ringScale() }) },
+          { id: 'ring-video', label: '● 录制视频 · Alpha',  handler: toggleRingRecord, recordId: true },
+        ]
+      };
+    case 'matrix':
+      return {
+        rows: [{ scale: true, formats: ['png','jpg'], label: '导出图层' }],
+        actions: [
+          { id: 'mat-svg',  label: '导出 SVG 格式',  handler: () => sendMsgToActiveFrame({ type:'mb:export', format:'svg', scale: _matScale() }) },
+          { id: 'mat-code', label: '复制代码',        handler: () => sendMsgToActiveFrame({ type:'mb:copyCode' }) },
+        ]
+      };
+    case 'pixel':
+      return {
+        rows: [{ scale: true, formats: ['png','jpg'], label: '导出图层' }],
+        actions: [
+          { id: 'px-svg',   label: '导出 SVG 格式', handler: () => sendMsgToActiveFrame({ type:'mb:export', format:'svg' }) },
+          { id: 'px-gif',   label: '● 录制 GIF',    handler: togglePixelGif, recordId: true },
+        ]
+      };
+    case 'halftone':
+      return {
+        rows: [{ scale: false, formats: ['png'], label: '导出图层' }],
+        actions: [
+          { id: 'ht-code', label: '导出 CSS 代码',  handler: () => sendMsgToActiveFrame({ type:'mb:copyCode' }) },
+        ]
+      };
+    default:
+      return null;
+  }
+}
+
+function _ringScale()  { const s = document.getElementById('_expRingScale');  return s ? s.value : '1'; }
+function _matScale()   { const s = document.getElementById('_expMatScale');   return s ? s.value : '1'; }
+
+function toggleRingRecord() {
+  const btn = document.getElementById('ring-video');
+  if (!btn) return;
+  _recState.isRecording = !_recState.isRecording;
+  btn.classList.toggle('recording', _recState.isRecording);
+  btn.textContent = _recState.isRecording ? '■ 停止并保存' : '● 录制视频 · Alpha';
+  sendMsgToActiveFrame({ type: _recState.isRecording ? 'mb:recordStart' : 'mb:recordStop' });
+}
+function togglePixelVideo() {
+  const btn = document.getElementById('px-video');
+  if (!btn) return;
+  _recState.isRecording = !_recState.isRecording;
+  btn.classList.toggle('recording', _recState.isRecording);
+  btn.textContent = _recState.isRecording ? '■ 停止视频' : '● 录制视频';
+  sendMsgToActiveFrame({ type: 'mb:record' });
+}
+function togglePixelGif() {
+  const btn = document.getElementById('px-gif');
+  if (!btn) return;
+  _recState.isRecording = !_recState.isRecording;
+  btn.classList.toggle('recording', _recState.isRecording);
+  btn.textContent = _recState.isRecording ? '■ 停止 GIF' : '● 录制 GIF';
+  sendMsgToActiveFrame({ type: 'mb:recordGif' });
+}
+
+function renderExportPanel() {
+  const panel = document.getElementById('exportPanel');
+  if (!panel) return;
+
+  const layer = state.layers.find(l => l.id === state.activeLayerId);
+  const toolId = layer ? layer.toolId : null;
+  const cfg = getToolExportCfg(toolId);
+
+  // Clear rows + actions (keep .exp-rows wrapper)
+  const rowsEl = document.getElementById('expRows');
+  rowsEl.innerHTML = '';
+  // Remove old action buttons
+  panel.querySelectorAll('.exp-action').forEach(el => el.remove());
+
+  if (!cfg) return;
+
+  // ── Build inline export rows ──
+  cfg.rows.forEach((row, ri) => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'exp-row';
+
+    // Scale selector or empty spacer
+    if (row.scale) {
+      const scaleId = toolId === 'ring' ? '_expRingScale' : '_expMatScale';
+      const sel = document.createElement('select');
+      sel.className = 'exp-select'; sel.id = scaleId;
+      ['1×','2×','3×'].forEach((lbl, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i+1); opt.textContent = lbl; sel.appendChild(opt);
+      });
+      rowEl.appendChild(sel);
+    } else {
+      const spacer = document.createElement('div'); rowEl.appendChild(spacer);
+    }
+
+    // Format selector
+    const fmtSel = document.createElement('select');
+    fmtSel.className = 'exp-select';
+    row.formats.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f; opt.textContent = f.toUpperCase(); fmtSel.appendChild(opt);
+    });
+    rowEl.appendChild(fmtSel);
+
+    // Export button
+    const btn = document.createElement('button');
+    btn.className = 'exp-row-btn'; btn.textContent = row.label;
+    btn.addEventListener('click', () => {
+      const fmt = fmtSel.value;
+      const scale = row.scale
+        ? (document.getElementById(toolId === 'ring' ? '_expRingScale' : '_expMatScale')?.value || '1')
+        : '1';
+      sendMsgToActiveFrame({ type:'mb:export', format: fmt, scale });
+    });
+    rowEl.appendChild(btn);
+    rowsEl.appendChild(rowEl);
+  });
+
+  // ── Build full-width action buttons ──
+  cfg.actions.forEach(action => {
+    const btn = document.createElement('button');
+    btn.className = 'exp-action'; btn.id = action.id; btn.textContent = action.label;
+    btn.addEventListener('click', action.handler);
+    panel.appendChild(btn);
+  });
+}
+
+function syncExportPanel()  { renderExportPanel(); }
+function syncPixelActions() { renderExportPanel(); }
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+}
+
+/* ---------- Boot ---------- */
+(function boot() {
+  let saved = 'theme-dark';
+  try { saved = localStorage.getItem('morphbox.theme') || 'theme-dark'; } catch (e) {}
+  setTheme(saved);
+  renderSidebar();
+})();
+</script>
+</body>
+</html>

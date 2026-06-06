@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MorphBox - Dreamcore & Terminal Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;600;900&family=Space+Mono:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #000000; 
+            --text-main: #ffffff;
+            --pixel-size: 6px; 
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            background-color: #000000;
+            overflow-x: hidden;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+        }
+
+        .font-mono { font-family: 'Space Mono', monospace; }
+
+        #canvas-container {
+            position: absolute;
+            top: 0; left: 0; 
+            width: 100vw; height: 100vh;
+            z-index: 1;
+        }
+
+        #effects-canvas {
+            position: absolute;
+            top: 0; left: 0; 
+            width: 100vw; height: 100vh;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .mosaic-grid-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 5;
+            background-image:
+                linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: var(--pixel-size) var(--pixel-size);
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 10;
+            width: 100%; height: 100%;
+            pointer-events: none;
+        }
+
+        .pointer-auto { pointer-events: auto; }
+
+        .crosshair {
+            position: absolute;
+            top: 50%; left: 70%;
+            width: 40px; height: 40px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            opacity: 0.3;
+            z-index: 2;
+        }
+        .crosshair::before, .crosshair::after {
+            content: ''; position: absolute; background: #ffffff;
+        }
+        .crosshair::before { top: 50%; left: 0; width: 100%; height: 1px; }
+        .crosshair::after { left: 50%; top: 0; height: 100%; width: 1px; }
+
+        /* 鍙充笂瑙掔粍鍚堬細鍙冲榻?*/
+        .right-top-group {
+            position: absolute;
+            top: 2rem;
+            right: 3rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 1rem;
+            z-index: 50;
+            pointer-events: auto;
+        }
+
+        /* 绀句氦鍥炬爣鏍峰紡 */
+        .social-icons-container {
+            display: none;
+            gap: 1.5rem;
+        }
+
+        .social-icon {
+            width: 28px;
+            height: 28px;
+            fill: #ffffff;
+            opacity: 0.6;
+            transition: opacity 0.3s, transform 0.3s, fill 0.3s;
+            cursor: pointer;
+        }
+
+        .social-icon:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .social-icon.xhs:hover { fill: #ff2442; }
+        .social-icon.douyin:hover { fill: #fe2c55; }
+        .social-icon.cam-shot:hover { fill: #45D9FF; }
+        .social-icon.cam-shot.is-busy { opacity: 1; fill: #45D9FF; pointer-events: none; }
+        
+        /* 绠€鍗曠殑鍔犺浇鐣岄潰 */
+        #loading-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            background: #000; color: #fbbf24; 
+            font-family: monospace; font-size: 1.2rem;
+            z-index: 100; transition: opacity 0.5s;
+        }
+
+        /* ===== 缃戦〉鍚嶇О锛歁orphBox. 鍙樺舰鐩?===== */
+        .brand-lockup {
+            position: absolute;
+            top: 2rem;
+            left: 2.4rem;
+            z-index: 52;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            pointer-events: auto;
+            user-select: none;
+            opacity: 0.78;
+        }
+
+        .brand-top-actions {
+            display: flex;
+            align-items: center;
+            gap: 1.45rem;
+            height: 32px;
+            transform: translate(28px, -10px);
+        }
+
+        .top-nav-action {
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 0.25rem;
+            background: transparent;
+            border: 0;
+            color: rgba(255,255,255,0.58);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: color 0.18s ease, opacity 0.18s ease, transform 0.18s ease;
+        }
+
+        .top-nav-action:hover {
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .top-nav-icon {
+            width: 26px;
+            height: 26px;
+            fill: currentColor;
+            display: block;
+        }
+
+        .top-nav-action.xhs:hover { color: #ffb3ba; }
+        .top-nav-action.douyin:hover { color: #bae1ff; }
+
+        .brand-kicker {
+            margin-bottom: 0.55rem;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            letter-spacing: 0.2em;
+            color: rgba(255,255,255,0.34);
+            text-transform: uppercase;
+        }
+
+        /* ===== 鏈€缁?LOGO + 鏍囬锛堝儚绱?SVG锛?===== */
+        .brand-logo-img {
+            display: block;
+            width: clamp(230px, 27vw, 430px);
+            height: auto;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 0 10px rgba(69,217,255,0.16));
+        }
+
+        .brand-title-img {
+            display: block;
+            width: clamp(118px, 14.5vw, 232px);
+            height: auto;
+            margin-top: 0.85rem;
+            margin-left: 2px;
+            image-rendering: pixelated;
+            opacity: 0.92;
+        }
+
+        .mosaic-brand-text {
+            position: relative;
+            display: block;
+            width: fit-content;
+            color: transparent;
+            font-weight: 900;
+            line-height: 0.92;
+            letter-spacing: -0.06em;
+            background-image:
+                repeating-linear-gradient(90deg,
+                    rgba(255,255,255,0.76) 0 10px,
+                    rgba(232,232,232,0.72) 10px 20px),
+                repeating-linear-gradient(0deg,
+                    rgba(255,255,255,0.74) 0 10px,
+                    rgba(220,220,220,0.66) 10px 20px);
+            background-blend-mode: screen;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-stroke: 1px rgba(255,255,255,0.10);
+            text-shadow:
+                0 0 6px rgba(255,255,255,0.10),
+                0 0 14px rgba(255,255,255,0.05);
+            filter: drop-shadow(0 0 8px rgba(255,255,255,0.06));
+            animation: subtleGlitch 4.6s steps(1) infinite;
+        }
+
+        .mosaic-brand-text::before,
+        .mosaic-brand-text::after {
+            content: attr(data-text);
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            color: transparent;
+            background-image:
+                repeating-linear-gradient(90deg,
+                    rgba(255,255,255,0.30) 0 10px,
+                    rgba(220,220,220,0.20) 10px 20px),
+                repeating-linear-gradient(0deg,
+                    rgba(255,255,255,0.28) 0 10px,
+                    rgba(210,210,210,0.18) 10px 20px);
+            -webkit-background-clip: text;
+            background-clip: text;
+            opacity: 0;
+            mix-blend-mode: screen;
+        }
+
+        .mosaic-brand-text::before {
+            animation: glitchBefore 5.2s infinite;
+            text-shadow: -1px 0 rgba(255,255,255,0.28);
+        }
+
+        .mosaic-brand-text::after {
+            animation: glitchAfter 4.2s infinite;
+            text-shadow: 1px 0 rgba(255,255,255,0.24);
+        }
+
+        .mosaic-brand-text.en {
+            font-size: clamp(3rem, 5.6vw, 5.6rem);
+        }
+
+        .mosaic-brand-text.cn {
+            margin-top: 0.18rem;
+            font-size: clamp(1.6rem, 2.6vw, 2.7rem);
+            letter-spacing: 0.04em;
+        }
+
+        @keyframes subtleGlitch {
+            0%, 82%, 100% { transform: translate3d(0,0,0); opacity: 0.86; }
+            83% { transform: translate3d(-0.8px, 0, 0); opacity: 0.74; }
+            84% { transform: translate3d(1px, 0, 0); opacity: 0.8; }
+            85% { transform: translate3d(0, 0, 0); opacity: 0.86; }
+            92% { transform: translate3d(0.5px, -0.4px, 0); }
+            93% { transform: translate3d(-0.5px, 0.4px, 0); }
+            94% { transform: translate3d(0,0,0); }
+        }
+
+        @keyframes glitchBefore {
+            0%, 80%, 100% { opacity: 0; transform: translate3d(0,0,0); clip-path: inset(0 0 100% 0); }
+            81% { opacity: 0.32; transform: translate3d(-2px, 0, 0); clip-path: inset(8% 0 62% 0); }
+            82% { opacity: 0; clip-path: inset(0 0 100% 0); }
+            90% { opacity: 0.26; transform: translate3d(-1px, 0, 0); clip-path: inset(60% 0 18% 0); }
+            91% { opacity: 0; clip-path: inset(0 0 100% 0); }
+        }
+
+        @keyframes glitchAfter {
+            0%, 86%, 100% { opacity: 0; transform: translate3d(0,0,0); clip-path: inset(0 0 100% 0); }
+            87% { opacity: 0.24; transform: translate3d(2px, 0, 0); clip-path: inset(22% 0 48% 0); }
+            88% { opacity: 0; clip-path: inset(0 0 100% 0); }
+            95% { opacity: 0.20; transform: translate3d(1px, 0, 0); clip-path: inset(72% 0 6% 0); }
+            96% { opacity: 0; clip-path: inset(0 0 100% 0); }
+        }
+
+        /* 閲嶆瀯锛氱粓绔鏍肩‖杈瑰崱鐗?*/
+        .portal-card {
+            position: relative;
+            height: 340px;
+            padding: 2rem;
+            background: #050505;
+            border: 1px solid rgba(255,255,255,0.15);
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            transform: translateY(40px);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .portal-card:hover {
+            border-color: var(--card-glow);
+            background: #0a0a0a;
+            transform: translateY(-8px);
+            box-shadow: 
+                8px 8px 0px rgba(0,0,0,0.8),
+                inset 0 0 0 1px var(--card-glow);
+        }
+
+        /* 鍐呴儴鎵弿绾?*/
+        .portal-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(255,255,255,0.02) 2px,
+                rgba(255,255,255,0.02) 4px
+            );
+            pointer-events: none;
+            opacity: 0.6;
+            transition: opacity 0.3s;
+        }
+
+        .portal-card:hover::before {
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                var(--card-glow) 2px,
+                var(--card-glow) 3px
+            );
+            opacity: 0.15;
+        }
+
+        .portal-index {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            font-family: 'Space Mono', monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: rgba(255,255,255,0.2);
+            transition: color 0.3s;
+        }
+
+        .portal-card:hover .portal-index {
+            color: var(--card-glow);
+        }
+
+        /* 鍔ㄦ€佸儚绱犺В鏋勭煩闃?*/
+        .portal-pixel-object {
+            position: absolute;
+            top: 2.2rem;
+            left: 2rem;
+            width: 44px;
+            height: 44px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 2px;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .portal-pixel-object i {
+            display: block;
+            background: rgba(255,255,255,0.15);
+            transition: background 0.3s, opacity 0.3s;
+        }
+
+        .portal-card:hover .portal-pixel-object {
+            transform: scale(1.1) rotate(90deg);
+        }
+
+        .portal-card:hover .portal-pixel-object i {
+            background: var(--card-glow);
+            box-shadow: 0 0 6px var(--card-glow);
+        }
+
+        /* 榛樿闅愯棌閮ㄥ垎鏂瑰潡鍒堕€犲浘褰㈡劅锛孒over鏃堕殢鏈洪棯鐑?*/
+        .portal-pixel-object i:nth-child(2),
+        .portal-pixel-object i:nth-child(7),
+        .portal-pixel-object i:nth-child(12),
+        .portal-pixel-object i:nth-child(13) {
+            opacity: 0;
+        }
+
+        .portal-card:hover .portal-pixel-object i:nth-child(odd) {
+            opacity: 0.8;
+        }
+
+        .portal-card-title {
+            position: relative;
+            z-index: 2;
+            margin: 0;
+            font-size: clamp(1.6rem, 2vw, 2rem);
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            color: rgba(255,255,255,0.85);
+            transition: transform 0.3s, color 0.3s;
+        }
+
+        .portal-card:hover .portal-card-title {
+            transform: translateX(6px);
+            color: #ffffff;
+        }
+
+        .portal-card-sub {
+            position: relative;
+            z-index: 2;
+            margin-top: 0.8rem;
+            color: rgba(255,255,255,0.3);
+            font-family: 'Space Mono', monospace;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            transition: color 0.3s, transform 0.3s;
+        }
+
+        .portal-card:hover .portal-card-sub {
+            color: var(--card-glow);
+            transform: translateX(6px);
+        }
+
+        /* 搴曢儴杩涘害鏉″紡鍙戝厜绾?*/
+        .portal-card::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0%;
+            height: 4px;
+            background: var(--card-glow);
+            transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .portal-card:hover::after {
+            width: 100%;
+        }
+
+        .hero-portal-list {
+            position: absolute;
+            left: 2.4rem;
+            top: 30vh;
+            width: clamp(220px, 20vw, 340px);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            z-index: 70;
+            pointer-events: auto;
+        }
+
+        .hero-portal-card {
+            height: 92px;
+            min-height: 92px;
+            padding: 1rem 1.15rem;
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 1rem;
+            opacity: 1;
+            transform: none;
+        }
+
+        .hero-portal-card:hover {
+            transform: translateX(8px);
+        }
+
+        .hero-portal-card .portal-index {
+            top: 0.8rem;
+            right: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .hero-portal-card .portal-pixel-object {
+            position: relative;
+            top: auto;
+            left: auto;
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+        }
+
+        .hero-portal-card .portal-card-title {
+            font-size: 1.05rem;
+            line-height: 1.2;
+        }
+
+        .hero-portal-card .portal-card-sub {
+            margin-top: 0.35rem;
+            font-size: 0.62rem;
+            letter-spacing: 0.14em;
+        }
+
+        @media (max-width: 640px) {
+            .hero-portal-list { left: 1rem; right: 1rem; top: 18vh; width: auto; }
+            .hero-portal-card { height: 84px; min-height: 84px; }
+        }
+
+        #heroSpotlightCanvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            display: block;
+            pointer-events: none;
+            z-index: 80;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen">Loading 3D Engine...</div>
+
+    <div class="brand-lockup" aria-label="MorphBox 变形盒">
+        <div class="brand-lockup-text">
+            <img
+              src="../../品牌/logo/brand-title-full.svg"
+              alt="MorphBox 变形盒"
+              class="brand-logo-img"
+              style="width:clamp(65px,7vw,110px);height:auto;image-rendering:pixelated;filter:drop-shadow(0 0 10px rgba(69,217,255,0.14));"
+            >
+        </div>
+        <nav class="brand-top-actions" aria-label="Top actions">
+            <button class="top-nav-action" type="button">ABOUT US</button>
+            <button class="top-nav-action xhs" type="button" aria-label="小红书">
+                <svg class="top-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-6H7V9h2V7h2v2h2v2h-2v6zm4-6h-2V9h2v2z"/>
+                </svg>
+            </button>
+            <button class="top-nav-action douyin" type="button" aria-label="抖音">
+                <svg class="top-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19.589 6.686a4.793 4.793 0 0 1-3.77-4.245V2h-3.445v13.672a2.896 2.896 0 0 1-5.201 1.743 2.895 2.895 0 0 1 3.183-4.51v-3.5a6.329 6.329 0 0 0-5.394 10.692 6.33 6.33 0 0 0 10.857-4.424V8.687a8.182 8.182 0 0 0 4.773 1.526V6.79a4.831 4.831 0 0 1-1.003-.104z"/>
+                </svg>
+            </button>
+            <button class="top-nav-action" type="button">Settings</button>
+        </nav>
+    </div>
+
+    <div id="canvas-container"></div>
+    <canvas id="effects-canvas"></canvas>
+    <canvas id="heroSpotlightCanvas"></canvas>
+    <div class="mosaic-grid-overlay"></div>
+
+    <div class="crosshair"></div>
+
+    <div class="hero-portal-list" aria-label="MorphBox quick tool portal">
+        <article class="portal-card hero-portal-card" data-category="2d" style="--card-glow: #ffb3ba;">
+            <div class="portal-index">01</div>
+            <div class="portal-pixel-object">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div>
+                <h2 class="portal-card-title">生成平面</h2>
+                <div class="portal-card-sub">2D Visual Gen</div>
+            </div>
+        </article>
+
+        <article class="portal-card hero-portal-card" data-category="3d" style="--card-glow: #bae1ff;">
+            <div class="portal-index">02</div>
+            <div class="portal-pixel-object">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div>
+                <h2 class="portal-card-title">生成3D</h2>
+                <div class="portal-card-sub">3D Form Gen</div>
+            </div>
+        </article>
+
+        <article class="portal-card hero-portal-card" data-category="img" style="--card-glow: #baffc9;">
+            <div class="portal-index">03</div>
+            <div class="portal-pixel-object">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div>
+                <h2 class="portal-card-title">图片处理</h2>
+                <div class="portal-card-sub">Img Process</div>
+            </div>
+        </article>
+    </div>
+
+    <div id="ui-layer">
+        <div class="right-top-group">
+            <div class="social-icons-container">
+                <svg class="social-icon cam-shot" id="screenshotBtn" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" role="button" aria-label="涓嬭浇椤甸潰鎴浘">
+                    <title>涓嬭浇椤甸潰鎴浘</title>
+                    <path d="M9 3l-1.2 2H4.5A1.5 1.5 0 0 0 3 6.5v11A1.5 1.5 0 0 0 4.5 19h15a1.5 1.5 0 0 0 1.5-1.5v-11A1.5 1.5 0 0 0 19.5 5h-3.3L15 3H9z"/>
+                    <circle cx="12" cy="12.5" r="3.4" fill="#000"/>
+                </svg>
+                <svg class="social-icon xhs" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-6H7V9h2V7h2v2h2v2h-2v6zm4-6h-2V9h2v2z"/>
+                </svg>
+                <svg class="social-icon douyin" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                     <path d="M19.589 6.686a4.793 4.793 0 0 1-3.77-4.245V2h-3.445v13.672a2.896 2.896 0 0 1-5.201 1.743l-.002-.001.002.001a2.895 2.895 0 0 1 3.183-4.51v-3.5a6.329 6.329 0 0 0-5.394 10.692 6.33 6.33 0 0 0 10.857-4.424V8.687a8.182 8.182 0 0 0 4.773 1.526V6.79a4.831 4.831 0 0 1-1.003-.104z"/>
+                </svg>
+            </div>
+        </div>
+
+        <div id="reset-button" class="absolute top-1/2 -translate-y-1/2 right-12 flex flex-col items-center opacity-40 hover:opacity-100 transition-opacity duration-300 pointer-auto cursor-pointer">
+            <div class="flex items-end gap-[3px] mb-3 h-12">
+                <div class="w-px h-6 bg-white"></div>
+                <div class="w-px h-10 bg-white"></div>
+                <div class="w-px h-4 bg-white"></div>
+                <div class="w-px h-12 bg-white"></div>
+                <div class="w-px h-8 bg-white"></div>
+                <div class="w-px h-5 bg-white"></div>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+            </svg>
+            <span class="font-mono text-[9px] text-white mt-2 tracking-widest font-bold">WAKE_UP</span>
+        </div>
+    </div>
+
+    <!-- Shell-bridge: portal cards postMessage to parent -->
+    <script>
+      (function () {
+        document.addEventListener('click', function (event) {
+          var card = event.target.closest('.portal-card');
+          if (!card || !card.dataset.category) return;
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'morphbox:openCategory',
+              categoryId: card.dataset.category
+            }, '*');
+          }
+        });
+      })();
+    </script>
+
+    <!-- 椤甸潰鎴浘涓嬭浇 -->
+    <script>
+      (function () {
+        var btn = document.getElementById('screenshotBtn');
+        if (!btn) return;
+
+        function loadH2C() {
+          return new Promise(function (resolve, reject) {
+            if (window.html2canvas) return resolve(window.html2canvas);
+            var urls = [
+              'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'
+            ];
+            var i = 0;
+            (function tryNext() {
+              if (i >= urls.length) return reject(new Error('html2canvas load failed'));
+              var s = document.createElement('script');
+              s.src = urls[i++];
+              s.onload = function () { resolve(window.html2canvas); };
+              s.onerror = tryNext;
+              document.head.appendChild(s);
+            })();
+          });
+        }
+
+        var busy = false;
+        btn.addEventListener('click', function () {
+          if (busy) return;
+          busy = true;
+          btn.classList.add('is-busy');
+          var hideEls = [
+            document.querySelector('.right-top-group'),
+            document.getElementById('loading-screen')
+          ];
+          var prev = hideEls.map(function (el) { return el ? el.style.visibility : null; });
+
+          loadH2C().then(function (html2canvas) {
+            hideEls.forEach(function (el) { if (el) el.style.visibility = 'hidden'; });
+            return html2canvas(document.body, {
+              backgroundColor: null,
+              useCORS: true,
+              scale: Math.min(window.devicePixelRatio || 1, 2),
+              width: window.innerWidth,
+              height: window.innerHeight,
+              windowWidth: window.innerWidth,
+              windowHeight: window.innerHeight,
+              x: 0,
+              y: window.scrollY,
+              scrollX: 0,
+              scrollY: -window.scrollY
+            });
+          }).then(function (canvas) {
+            hideEls.forEach(function (el, k) { if (el) el.style.visibility = prev[k] || ''; });
+            // 鎶婇粦鑹茶儗鏅姞鎴愰€忔槑锛氳繎榛戝儚绱?alpha鈫?锛屾殫閮ㄧ窘鍖栵紝淇濈暀鏄庝寒鍏冪礌/鏂囧瓧
+            try {
+              var ctx = canvas.getContext('2d');
+              var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              var d = img.data, LOW = 16, HIGH = 48;
+              for (var i = 0; i < d.length; i += 4) {
+                var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                if (lum <= LOW) { d[i + 3] = 0; }
+                else if (lum < HIGH) {
+                  var a = (lum - LOW) / (HIGH - LOW);
+                  d[i + 3] = Math.min(d[i + 3], Math.round(a * 255));
+                }
+              }
+              ctx.putImageData(img, 0, 0);
+            } catch (e) { console.warn('閫忔槑澶勭悊澶辫触', e); }
+            canvas.toBlob(function (blob) {
+              if (!blob) throw new Error('toBlob failed');
+              var url = URL.createObjectURL(blob);
+              var a = document.createElement('a');
+              var ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+              a.href = url;
+              a.download = 'MorphBox-' + ts + '.png';
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+            }, 'image/png');
+          }).catch(function (err) {
+            hideEls.forEach(function (el, k) { if (el) el.style.visibility = prev[k] || ''; });
+            console.error('鎴浘澶辫触', err);
+            alert('截图失败，请重试。');
+          }).then(function () {
+            busy = false;
+            btn.classList.remove('is-busy');
+          });
+        });
+      })();
+    </script>
+
+    <!-- 3D 閫昏緫鑴氭湰 -->
+    <script>
+        function loadScript(url) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.onload = () => resolve(true);
+                script.onerror = () => reject(new Error('Script load failed: ' + url));
+                document.head.appendChild(script);
+            });
+        }
+
+        async function bootstrap() {
+            const loadingScreen = document.getElementById('loading-screen');
+            try {
+                try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); } 
+                catch(e) { await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'); }
+                
+                try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js'); } 
+                catch(e) { await loadScript('https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js'); }
+
+            } catch (e) {
+                loadingScreen.style.color = '#ef4444';
+                loadingScreen.innerText = '加载核心组件失败，请检查网络连接。';
+                return;
+            }
+
+            loadingScreen.style.opacity = '0';
+            setTimeout(() => { loadingScreen.style.display = 'none'; }, 500);
+            initApp();
+        }
+
+        function initApp() {
+            const PIXEL_SIZE = 6; 
+
+            // --- 0. SETUP 2D EFFECTS CANVAS ---
+            const effectsCanvas = document.getElementById('effects-canvas');
+            const ctxEff = effectsCanvas.getContext('2d');
+            const trailParticles = [];
+            const audioSpectrums = [];
+            const pastelColors = ['#FFB3BA', '#FFFFBA', '#BAFFC9', '#BAE1FF', '#E8CCFF', '#ffffff'];
+            let lastMouseForTrail = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+            // --- 1. SETUP THREE.JS ---
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.022); 
+
+            const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 15, 20); 
+            camera.lookAt(4, -5, 0);
+
+            const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: true });
+            renderer.setClearColor(0x000000); 
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(1); 
+            container.appendChild(renderer.domElement);
+
+            // --- 1.5 POST-PROCESSING ---
+            const renderTarget = new THREE.WebGLRenderTarget(
+                Math.floor(window.innerWidth / PIXEL_SIZE),
+                Math.floor(window.innerHeight / PIXEL_SIZE)
+            );
+            renderTarget.texture.minFilter = THREE.NearestFilter;
+            renderTarget.texture.magFilter = THREE.NearestFilter;
+            renderTarget.texture.generateMipmaps = false;
+
+            const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+            const postScene = new THREE.Scene();
+            const postMaterial = new THREE.MeshBasicMaterial({ map: renderTarget.texture });
+            const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial);
+            postScene.add(postQuad);
+
+            // --- 2. SETUP CANNON.JS ---
+            const world = new CANNON.World();
+            world.gravity.set(0, -9.82, 0);
+            world.broadphase = new CANNON.NaiveBroadphase();
+            world.solver.iterations = 10;
+
+            const groundMat = new CANNON.Material();
+            const boxMat = new CANNON.Material();
+            const contactMaterial = new CANNON.ContactMaterial(groundMat, boxMat, {
+                friction: 0.5,
+                restitution: 0.3
+            });
+            world.addContactMaterial(contactMaterial);
+
+            const objectsToUpdate = [];
+            const initialBoxStates = [];
+
+            // --- 3. LIGHTING ---
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff0dd, 0.6);
+            dirLight.position.set(10, 20, 10);
+            scene.add(dirLight);
+
+            const purpleLight = new THREE.PointLight(0xa3bffa, 4, 30);
+            purpleLight.position.set(2, 2, -5);
+            scene.add(purpleLight);
+
+            const pinkLight = new THREE.PointLight(0xfde68a, 2, 20);
+            pinkLight.position.set(8, 6, 5);
+            scene.add(pinkLight);
+
+            // --- 4. ENVIRONMENT & GROUND ---
+            const canvasBg = document.createElement('canvas');
+            canvasBg.width = 128; 
+            canvasBg.height = 128;
+            const ctxBg = canvasBg.getContext('2d');
+            ctxBg.fillStyle = '#000000'; 
+            ctxBg.fillRect(0, 0, 128, 128);
+            ctxBg.fillStyle = '#0a0a0a'; 
+            ctxBg.fillRect(0, 0, 64, 64); 
+            ctxBg.fillRect(64, 64, 64, 64);
+            
+            const checkerTex = new THREE.CanvasTexture(canvasBg);
+            checkerTex.wrapS = THREE.RepeatWrapping;
+            checkerTex.wrapT = THREE.RepeatWrapping;
+            checkerTex.repeat.set(30, 30);
+            checkerTex.magFilter = THREE.NearestFilter; 
+            checkerTex.minFilter = THREE.NearestFilter;
+
+            const groundVisMat = new THREE.MeshStandardMaterial({ 
+                map: checkerTex, 
+                roughness: 0.9,
+                metalness: 0.1
+            });
+            const groundVisMesh = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), groundVisMat);
+            groundVisMesh.rotation.x = -Math.PI / 2;
+            scene.add(groundVisMesh);
+
+            const groundShape = new CANNON.Plane();
+            const groundBody = new CANNON.Body({ mass: 0, shape: groundShape, material: groundMat });
+            groundBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+            world.addBody(groundBody);
+
+            const wallMat = new CANNON.Material();
+            const wallContactMat = new CANNON.ContactMaterial(wallMat, boxMat, { friction: 0.1, restitution: 0.2 });
+            world.addContactMaterial(wallContactMat);
+
+            function createInvisibleWall(x, y, z, rx, ry, rz) {
+                const shape = new CANNON.Plane();
+                const body = new CANNON.Body({ mass: 0, shape: shape, material: wallMat });
+                body.position.set(x, y, z);
+                body.quaternion.setFromEuler(rx, ry, rz);
+                world.addBody(body);
+            }
+
+            const BOUNDARY_LEFT = -13;   
+            const BOUNDARY_RIGHT = 15;   
+            const BOUNDARY_BACK = -15;   
+            const BOUNDARY_FRONT = 13;   
+            
+            createInvisibleWall(0, 0, BOUNDARY_BACK, 0, 0, 0);             
+            createInvisibleWall(0, 0, BOUNDARY_FRONT, 0, Math.PI, 0);      
+            createInvisibleWall(BOUNDARY_LEFT, 0, 0, 0, Math.PI / 2, 0);   
+            createInvisibleWall(BOUNDARY_RIGHT, 0, 0, 0, -Math.PI / 2, 0); 
+
+            const VISUAL_WALL_BACK = -35;  
+            const VISUAL_WALL_RIGHT = 35;  
+
+            const wallCanvasBg = document.createElement('canvas');
+            wallCanvasBg.width = 128; wallCanvasBg.height = 128;
+            const wCtx = wallCanvasBg.getContext('2d');
+            wCtx.fillStyle = '#020202'; wCtx.fillRect(0, 0, 128, 128);
+            wCtx.fillStyle = '#050505'; wCtx.fillRect(0, 0, 64, 64); wCtx.fillRect(64, 64, 64, 64);
+            
+            const wallTex = new THREE.CanvasTexture(wallCanvasBg);
+            wallTex.wrapS = THREE.RepeatWrapping; wallTex.wrapT = THREE.RepeatWrapping;
+            wallTex.repeat.set(15, 10); 
+            wallTex.magFilter = THREE.NearestFilter; wallTex.minFilter = THREE.NearestFilter;
+
+            const wallVisMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 1.0, metalness: 0.0 });
+            const WALL_THICKNESS = 4;
+
+            const backWallMesh = new THREE.Mesh(new THREE.BoxGeometry(100, 50, WALL_THICKNESS), wallVisMat);
+            backWallMesh.position.set(0, 25, VISUAL_WALL_BACK - WALL_THICKNESS / 2); 
+            scene.add(backWallMesh);
+
+            const rightWallMesh = new THREE.Mesh(new THREE.BoxGeometry(WALL_THICKNESS, 50, 100), wallVisMat);
+            rightWallMesh.position.set(VISUAL_WALL_RIGHT + WALL_THICKNESS / 2, 25, 0);
+            scene.add(rightWallMesh);
+
+            const spectrumColors = [0xffb3ba, 0xffdfba, 0xffffba, 0xbaffc9, 0xbae1ff, 0xe8ccff];
+
+            const SPECTRUM_CONFIG_1 = { position: { x: 8, y: 0, z: -8 }, rotationY: 0, numBars: 16, barWidth: 0.2, barSpacing: 0.15 };
+            const eqGroup1 = new THREE.Group();
+            eqGroup1.position.set(SPECTRUM_CONFIG_1.position.x, SPECTRUM_CONFIG_1.position.y, SPECTRUM_CONFIG_1.position.z); 
+            eqGroup1.visible = true;
+            scene.add(eqGroup1);
+            const eqBars1 = [];
+            for(let i = 0; i < SPECTRUM_CONFIG_1.numBars; i++) {
+                const color = spectrumColors[i % spectrumColors.length];
+                const eqMaterial1 = new THREE.MeshStandardMaterial({ color: color, roughness: 0.2, transparent: true, opacity: 0.35 });
+                const barMesh = new THREE.Mesh(new THREE.BoxGeometry(SPECTRUM_CONFIG_1.barWidth, 1, 0.3), eqMaterial1);
+                barMesh.position.set(i * (SPECTRUM_CONFIG_1.barWidth + SPECTRUM_CONFIG_1.barSpacing), 0.5, 0); 
+                eqGroup1.add(barMesh);
+                eqBars1.push({ mesh: barMesh, targetH: 1 });
+            }
+
+            const SPECTRUM_CONFIG_2 = { position: { x: 11, y: 0, z: -5 }, rotationY: 0, numBars: 16, barWidth: 0.2, barSpacing: 0.15 };
+            const eqGroup2 = new THREE.Group();
+            eqGroup2.position.set(SPECTRUM_CONFIG_2.position.x, SPECTRUM_CONFIG_2.position.y, SPECTRUM_CONFIG_2.position.z); 
+            eqGroup2.visible = true;
+            scene.add(eqGroup2);
+            const eqBars2 = [];
+            for(let i = 0; i < SPECTRUM_CONFIG_2.numBars; i++) {
+                const color = spectrumColors[i % spectrumColors.length];
+                const eqMaterial2 = new THREE.MeshStandardMaterial({ color: color, roughness: 0.2, transparent: true, opacity: 0.35 });
+                const barMesh = new THREE.Mesh(new THREE.BoxGeometry(SPECTRUM_CONFIG_2.barWidth, 1, 0.3), eqMaterial2);
+                barMesh.position.set(i * (SPECTRUM_CONFIG_2.barWidth + SPECTRUM_CONFIG_2.barSpacing), 0.5, 0); 
+                eqGroup2.add(barMesh);
+                eqBars2.push({ mesh: barMesh, targetH: 1 });
+            }
+
+            const CONVEYOR_CONFIG = {
+                positionZ: -18,        
+                rows: 0,               
+                cardsPerRow: 15,       
+                cardSize: 4.5,         
+                spacing: 6.5,          
+                speed: 0.02,           
+                rowHeights: [9.5, 3.5] 
+            };
+
+            // 鈹€鈹€ 涓よ浼犻€佸甫鐨勫疄闄?PNG 鍥剧墖锛堝悇 15 寮狅級鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€
+            const CONVEYOR_IMAGES = [
+                // Row 0
+                [
+                    '../../assets/line1/1-1.png',
+                    '../../assets/line1/1-2.png',
+                    '../../assets/line1/1-3.png',
+                    '../../assets/line1/1-4.png',
+                    '../../assets/line1/1-5.png',
+                    '../../assets/line1/1-6.png',
+                    '../../assets/line1/1-7.png',
+                    '../../assets/line1/1-8.png',
+                    '../../assets/line1/1-9.png',
+                    '../../assets/line1/1-10.png',
+                    '../../assets/line1/1-11.png',
+                    '../../assets/line1/1-12.png',
+                    '../../assets/line1/1-13.png',
+                    '../../assets/line1/1-14.png',
+                    '../../assets/line1/1-15.png',
+                ],
+                // Row 1
+                [
+                    '../../assets/line2/2-1.png',
+                    '../../assets/line2/2-2.png',
+                    '../../assets/line2/2-3.png',
+                    '../../assets/line2/2-4.png',
+                    '../../assets/line2/2-5.png',
+                    '../../assets/line2/2-6.png',
+                    '../../assets/line2/2-7.png',
+                    '../../assets/line2/2-8.png',
+                    '../../assets/line2/2-9.png',
+                    '../../assets/line2/2-10.png',
+                    '../../assets/line2/2-11.png',
+                    '../../assets/line2/2-12.png',
+                    '../../assets/line2/2-13.png',
+                    '../../assets/line2/2-14.png',
+                    '../../assets/line2/2-15.png',
+                ]
+            ];
+            const conveyorTexLoader = new THREE.TextureLoader();
+
+            const conveyorGroup = new THREE.Group();
+            conveyorGroup.visible = false;
+            scene.add(conveyorGroup);
+
+            const conveyorCards = [];
+            const rowWidth = CONVEYOR_CONFIG.cardsPerRow * CONVEYOR_CONFIG.spacing;
+
+            function createPanePlaceholder(index) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                
+                ctx.fillStyle = '#0a0a0a'; 
+                ctx.fillRect(0, 0, 512, 512);
+                ctx.strokeStyle = '#444444'; 
+                ctx.lineWidth = 12; 
+                ctx.strokeRect(6, 6, 500, 500);
+                
+                ctx.fillStyle = '#aaaaaa'; 
+                ctx.font = 'bold 150px "Space Mono", monospace';
+                ctx.textAlign = 'center'; 
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(index).padStart(3, '0'), 256, 256);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.magFilter = THREE.NearestFilter; 
+                tex.minFilter = THREE.NearestFilter;
+                return tex;
+            }
+
+            let globalCardIndex = 1;
+
+            for (let r = 0; r < CONVEYOR_CONFIG.rows; r++) {
+                const beltMesh = new THREE.Mesh(
+                    new THREE.PlaneGeometry(100, CONVEYOR_CONFIG.cardSize + 1),
+                    new THREE.MeshBasicMaterial({ color: 0x050505, depthWrite: false })
+                );
+                beltMesh.position.set(0, CONVEYOR_CONFIG.rowHeights[r], CONVEYOR_CONFIG.positionZ - 0.1);
+                conveyorGroup.add(beltMesh);
+
+                const rowSpeed = (r % 2 === 0 ? 1 : -1) * CONVEYOR_CONFIG.speed;
+
+                for (let c = 0; c < CONVEYOR_CONFIG.cardsPerRow; c++) {
+                    const numIndex = globalCardIndex;
+                    const placeholderTex = createPanePlaceholder(numIndex);
+                    const mat = new THREE.MeshBasicMaterial({ map: placeholderTex, transparent: true });
+                    const imagePath = `${CONVEYOR_IMAGES[r][c]}?v=20260601-1`;
+                    conveyorTexLoader.load(imagePath, (texture) => {
+                        texture.magFilter = THREE.LinearFilter;
+                        texture.minFilter = THREE.LinearFilter;
+                        if ('encoding' in texture && THREE.sRGBEncoding) texture.encoding = THREE.sRGBEncoding;
+                        mat.map = texture;
+                        mat.needsUpdate = true;
+                        placeholderTex.dispose();
+                    });
+                    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(CONVEYOR_CONFIG.cardSize, CONVEYOR_CONFIG.cardSize), mat);
+                    let x = (c - CONVEYOR_CONFIG.cardsPerRow / 2) * CONVEYOR_CONFIG.spacing + (CONVEYOR_CONFIG.spacing / 2);
+                    mesh.position.set(x, CONVEYOR_CONFIG.rowHeights[r], CONVEYOR_CONFIG.positionZ);
+                    conveyorGroup.add(mesh);
+                    conveyorCards.push({ mesh: mesh, speed: rowSpeed, rowIndex: r, imagePath: imagePath });
+                    globalCardIndex++;
+                }
+            }
+
+            let hoveredConveyorCard = null;
+
+            function createPixelFaceTexture(type) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 16; canvas.height = 16;
+                const ctx = canvas.getContext('2d');
+                const colors = ['#FFB3BA', '#FFDFBA', '#FFFFBA', '#BAFFC9', '#BAE1FF', '#E8CCFF'];
+                ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#2d3748'; 
+                if (type === 0) {
+                    ctx.fillRect(3, 6, 2, 3); ctx.fillRect(11, 6, 2, 3); 
+                    ctx.fillRect(6, 9, 1, 2);  ctx.fillRect(7, 10, 2, 1); ctx.fillRect(9, 9, 1, 2); 
+                } else if (type === 1) {
+                    ctx.fillRect(2, 8, 3, 1); ctx.fillRect(11, 8, 3, 1); ctx.fillRect(6, 11, 4, 1); 
+                } else if (type === 2) {
+                    ctx.fillRect(2,5,1,1); ctx.fillRect(3,6,1,1); ctx.fillRect(4,7,1,1); ctx.fillRect(3,8,1,1); ctx.fillRect(2,9,1,1);
+                    ctx.fillRect(13,5,1,1); ctx.fillRect(12,6,1,1); ctx.fillRect(11,7,1,1); ctx.fillRect(12,8,1,1); ctx.fillRect(13,9,1,1);
+                    ctx.fillRect(7, 10, 2, 1); 
+                } else {
+                    ctx.fillRect(3, 7, 1, 1); ctx.fillRect(4, 6, 2, 1); ctx.fillRect(6, 7, 1, 1);
+                    ctx.fillRect(9, 7, 1, 1); ctx.fillRect(10, 6, 2, 1); ctx.fillRect(12, 7, 1, 1);
+                    ctx.fillRect(6, 10, 4, 1); ctx.fillRect(5, 9, 1, 1); ctx.fillRect(10, 9, 1, 1);
+                }
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+                return tex;
+            }
+
+            const boxSize = 2;
+            const boxGeometry = new THREE.BoxGeometry(boxSize, boxSize, boxSize);
+            const boxShape = new CANNON.Box(new CANNON.Vec3(boxSize/2, boxSize/2, boxSize/2));
+            function createBox(x, y, z, faceType, initialQuat) {
+                const faceTexture = createPixelFaceTexture(faceType);
+                const jellyMaterial = new THREE.MeshPhysicalMaterial({
+                    map: faceTexture, emissive: 0xffffff, emissiveMap: faceTexture, emissiveIntensity: 0.15,
+                    metalness: 0.1, roughness: 0.35, transmission: 0.3, ior: 1.4, thickness: 1.5,       
+                    transparent: true, opacity: 0.95
+                });
+                const mesh = new THREE.Mesh(boxGeometry, jellyMaterial);
+                const edges = new THREE.EdgesGeometry(boxGeometry);
+                const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }));
+                mesh.add(line);
+                scene.add(mesh);
+
+                const body = new CANNON.Body({
+                    mass: 1, shape: boxShape, material: boxMat,
+                    position: new CANNON.Vec3(x, y, z)
+                });
+                body.quaternion.copy(initialQuat);
+                world.addBody(body);
+                const boxObj = { mesh, body, type: 'box' };
+                objectsToUpdate.push(boxObj);
+                initialBoxStates.push({ x, y, z, quat: initialQuat.clone() });
+            }
+
+            const BOX_STACK_CONFIG = {
+                startX: 10, startY: 5, startZ: 2, gap: 0.05,       
+                rotationX: 0, rotationY: Math.PI / 1.5, rotationZ: 0     
+            };
+            const bx = BOX_STACK_CONFIG.startX, by = BOX_STACK_CONFIG.startY, bz = BOX_STACK_CONFIG.startZ, gp = BOX_STACK_CONFIG.gap, bs = boxSize; 
+            const stackEuler = new THREE.Euler(BOX_STACK_CONFIG.rotationX, BOX_STACK_CONFIG.rotationY, BOX_STACK_CONFIG.rotationZ, 'YXZ');
+            const stackCenter = new THREE.Vector3(bx, by, bz);
+            const boxStackGlow = new THREE.PointLight(0xffffff, 2.5, 30);
+            boxStackGlow.position.set(bx, 2, bz + 1.5); 
+            scene.add(boxStackGlow);
+
+            function createBoxInStack(offsetX, offsetY, offsetZ, faceType) {
+                const localPos = new THREE.Vector3(offsetX, offsetY, offsetZ);
+                localPos.applyEuler(stackEuler);
+                const worldPos = localPos.add(stackCenter);
+                const boxEuler = new THREE.Euler(
+                    BOX_STACK_CONFIG.rotationX + (Math.random()-0.5)*0.05,
+                    BOX_STACK_CONFIG.rotationY + (Math.random()-0.5)*0.1,
+                    BOX_STACK_CONFIG.rotationZ + (Math.random()-0.5)*0.05,
+                    'YXZ'
+                );
+                const threeQuat = new THREE.Quaternion().setFromEuler(boxEuler);
+                const cannonQuat = new CANNON.Quaternion(threeQuat.x, threeQuat.y, threeQuat.z, threeQuat.w);
+                createBox(worldPos.x, worldPos.y, worldPos.z, faceType, cannonQuat);
+            }
+
+            createBoxInStack(-bs - gp, bs/2, 0, 0); createBoxInStack(0, bs/2, 0, 1); createBoxInStack(bs + gp, bs/2, 0, 2);
+            createBoxInStack(-bs/2 - gp/2, bs * 1.5 + gp, 0, 3); createBoxInStack(bs/2 + gp/2, bs * 1.5 + gp, 0, 0);
+            createBoxInStack(0, bs * 2.5 + gp*2, 0, 3);
+
+            const interactiveBalls = [];
+            const ballColors = [0xb77d86, 0x7fa88c, 0x789bb2, 0xb8ab73, 0x9b83b4]; 
+            const ballGeo = new THREE.SphereGeometry(0.5, 16, 16);
+            const ballShape = new CANNON.Sphere(0.5);
+            const ballSpawnCenter = { x: 4.8, y: 6.2, z: 3.2 };
+            const ballSpawnSpread = { x: 5.2, z: 4.8 };
+
+            for (let i = 0; i < 5; i++) {
+                const mat = new THREE.MeshStandardMaterial({ 
+                    color: ballColors[i],
+                    roughness: 0.82,
+                    metalness: 0.04,
+                    transparent: true,
+                    opacity: 0.78
+                });
+                const mesh = new THREE.Mesh(ballGeo, mat);
+                scene.add(mesh);
+
+                const body = new CANNON.Body({
+                    mass: 0.8,
+                    shape: ballShape,
+                    material: boxMat,
+                    position: new CANNON.Vec3(
+                        ballSpawnCenter.x + (Math.random() - 0.5) * ballSpawnSpread.x,
+                        ballSpawnCenter.y + Math.random() * 1.8,
+                        ballSpawnCenter.z + (Math.random() - 0.5) * ballSpawnSpread.z
+                    )
+                });
+                world.addBody(body);
+
+                const ballObj = { mesh, body, type: 'ball', isUserActivated: false, lastActivatedTime: -999 };
+                interactiveBalls.push(ballObj);
+                objectsToUpdate.push(ballObj); 
+                initialBoxStates.push({ x: body.position.x, y: body.position.y, z: body.position.z, quat: body.quaternion.clone() });
+            }
+
+            const CAT_TEXTURE_SIZE = 128;
+            const CAT_GRID = 6;
+            const CAT_COLORS = {
+                base: '#f6c431', shade: '#e59a24', eye: '#171717', eyeHi: '#ffffff', shadow: 'rgba(0, 0, 0, 0.18)'
+            };
+
+            function catRect(ctx, x, y, w, h, color) { ctx.fillStyle = color; ctx.fillRect(x * CAT_GRID, y * CAT_GRID, w * CAT_GRID, h * CAT_GRID); }
+            function catPixel(ctx, x, y, color) { catRect(ctx, x, y, 1, 1, color); }
+
+            function createChunkyCatTexture(pose = 'walk1', flipHorizontal = false) {
+                const canvas = document.createElement('canvas');
+                canvas.width = CAT_TEXTURE_SIZE; canvas.height = CAT_TEXTURE_SIZE;
+                const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false;
+                const C = CAT_COLORS;
+                const isWalk2 = pose === 'walk2' || pose === 'chase2';
+                const isChase = pose === 'chase1' || pose === 'chase2';
+                const isStretch = pose === 'stretch'; const isLie = pose === 'lie';
+                const isPlay = pose === 'play1' || pose === 'play2';
+                const pawReach = pose === 'play2' ? 2 : (isPlay ? 1 : 0);
+                const footLift = isWalk2 || isChase ? 1 : 0;
+
+                if (flipHorizontal) { ctx.translate(CAT_TEXTURE_SIZE, 0); ctx.scale(-1, 1); }
+
+                catRect(ctx, 4, isLie ? 16 : 17, 10, 1, C.shadow);
+                if (isLie) {
+                    catRect(ctx, 2, 12, 2, 1, C.base); catRect(ctx, 1, 11, 2, 1, C.base);
+                } else {
+                    catRect(ctx, 2, 10, 1, 2, C.base); catRect(ctx, 1, 8, 1, 2, C.base); catRect(ctx, 2, 7, 1, 1, C.shade);
+                }
+
+                if (isStretch) {
+                    catRect(ctx, 4, 9, 10, 4, C.base); catRect(ctx, 5, 9, 6, 1, C.shade);
+                } else if (isLie) {
+                    catRect(ctx, 4, 11, 10, 3, C.base); catRect(ctx, 5, 11, 5, 1, C.shade);
+                } else {
+                    catRect(ctx, 4, 8, 10, 5, C.base); catRect(ctx, 5, 8, 6, 1, C.shade);
+                }
+
+                const headX = isStretch ? 8 : 7; const headY = isLie ? 7 : 5;
+                catRect(ctx, headX + 1, headY - 2, 1, 2, C.shade); catRect(ctx, headX + 6, headY - 2, 1, 2, C.shade);
+                catRect(ctx, headX + 1, headY - 1, 1, 1, C.base); catRect(ctx, headX + 6, headY - 1, 1, 1, C.base);
+                catRect(ctx, headX, headY, 8, 4, C.base); catRect(ctx, headX + 1, headY, 5, 1, C.shade);
+                catPixel(ctx, headX, headY + 2, C.eye); catRect(ctx, headX + 3, headY + 2, 2, 1, C.eyeHi);
+                catPixel(ctx, headX + 5, headY + 2, C.eye); catPixel(ctx, headX + 3, headY + 2, C.eye);
+
+                if (!isLie) {
+                    const legY = 12;
+                    catRect(ctx, 5, legY, 1, isWalk2 ? 1 : 2, C.base); catRect(ctx, 7, legY, 1, isWalk2 ? 2 : 1, C.base);
+                    catRect(ctx, 10, legY, 1, isWalk2 ? 1 : 2, C.base); catRect(ctx, 13, legY, 1, 2, C.base);
+                    if (footLift) catRect(ctx, 13, legY + 1, 1, 1, C.shade);
+                } else {
+                    catRect(ctx, 6, 13, 1, 1, C.base); catRect(ctx, 11, 13, 1, 1, C.base);
+                }
+
+                if (isPlay) {
+                    catRect(ctx, 13, 12, 1 + pawReach, 1, C.base); catRect(ctx, 14 + pawReach, 12, 1, 1, C.shade);
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+                return tex;
+            }
+
+            const catTextures = {};
+            ['walk1', 'walk2', 'stretch', 'lie', 'play1', 'play2', 'chase1', 'chase2'].forEach((stateName) => {
+                catTextures[stateName] = [createChunkyCatTexture(stateName, false), createChunkyCatTexture(stateName, true)];
+            });
+
+            const catSpriteMaterial = new THREE.SpriteMaterial({ map: catTextures.walk1[0], transparent: true });
+            const catSprite = new THREE.Sprite(catSpriteMaterial);
+            catSprite.scale.set(3.6, 3.6, 1); catSprite.position.set(3.0, 1.42, 5.4);
+            scene.add(catSprite);
+
+            const CAT_ACTIVITY_BOUNDS = { minX: -1.4, maxX: 10.8, minZ: 1.0, maxZ: 9.4, floorY: 1.42 };
+
+            function clampCatPosition(vec3, keepCurrentY = false) {
+                vec3.x = Math.max(CAT_ACTIVITY_BOUNDS.minX, Math.min(CAT_ACTIVITY_BOUNDS.maxX, vec3.x));
+                vec3.z = Math.max(CAT_ACTIVITY_BOUNDS.minZ, Math.min(CAT_ACTIVITY_BOUNDS.maxZ, vec3.z));
+                if (!keepCurrentY) vec3.y = CAT_ACTIVITY_BOUNDS.floorY;
+                return vec3;
+            }
+
+            const catLogic = {
+                state: 'walk', stateTimer: 0, animTimer: 0, facingLeft: false, targetPos: new THREE.Vector3(3.0, CAT_ACTIVITY_BOUNDS.floorY, 5.4),
+                playCooldown: 2.6, activeBall: null, hasKickedBall: false,
+                startChase: function(ballObj) {
+                    if (!ballObj) return;
+                    this.state = 'chase'; this.stateTimer = 0; this.animTimer = 0; this.activeBall = ballObj; this.hasKickedBall = false;
+                    this.playCooldown = 0; this.facingLeft = (ballObj.mesh.position.x < catSprite.position.x);
+                },
+                pickNewTarget: function() {
+                    this.targetPos.set(
+                        CAT_ACTIVITY_BOUNDS.minX + Math.random() * (CAT_ACTIVITY_BOUNDS.maxX - CAT_ACTIVITY_BOUNDS.minX),
+                        CAT_ACTIVITY_BOUNDS.floorY,
+                        CAT_ACTIVITY_BOUNDS.minZ + Math.random() * (CAT_ACTIVITY_BOUNDS.maxZ - CAT_ACTIVITY_BOUNDS.minZ)
+                    );
+                    clampCatPosition(this.targetPos); this.facingLeft = (this.targetPos.x < catSprite.position.x);
+                }
+            };
+            catLogic.pickNewTarget();
+
+            const raycaster = new THREE.Raycaster(); const mouse = new THREE.Vector2();
+            let targetCameraOffsetX = 0; let targetCameraOffsetY = 0;
+            let currentCameraOffsetX = 0; let currentCameraOffsetY = 0;
+            let draggedObject = null; let previousMouse = { x: 0, y: 0 }; let dragStart = { x: 0, y: 0 }; let isDragging = false;
+
+            function kickBall(ballObj, event) {
+                if (!ballObj || ballObj.type !== 'ball') return;
+                const forward = new THREE.Vector3(); camera.getWorldDirection(forward); forward.y = 0;
+                if (forward.lengthSq() < 0.001) forward.set(0, 0, -1); forward.normalize();
+                const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0); right.y = 0; right.normalize();
+                const horizontalOffset = ((event.clientX / window.innerWidth) - 0.5) * 2;
+                const impulse = new CANNON.Vec3(forward.x * 5.2 + right.x * horizontalOffset * 2.2, 2.4, forward.z * 5.2 + right.z * horizontalOffset * 2.2);
+                ballObj.body.applyImpulse(impulse, ballObj.body.position);
+                ballObj.isUserActivated = true; ballObj.lastActivatedTime = performance.now() / 1000;
+            }
+
+            window.addEventListener('pointerdown', (event) => {
+                if (event.target.closest('#reset-button') || event.target.closest('.social-icon') || event.target.closest('.top-nav-action') || event.target.closest('#about-us-btn')) return;
+
+                mouse.x = (event.clientX / window.innerWidth) * 2 - 1; mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+
+                const boxMeshes = objectsToUpdate.map(obj => obj.mesh);
+                const intersects = raycaster.intersectObjects(boxMeshes);
+
+                if (intersects.length > 0) {
+                    const hitMesh = intersects[0].object;
+                    draggedObject = objectsToUpdate.find(obj => obj.mesh === hitMesh);
+                    isDragging = true; dragStart = { x: event.clientX, y: event.clientY }; previousMouse = { x: event.clientX, y: event.clientY };
+                    const liftImpulse = draggedObject.type === 'ball' ? 0.55 : 1.5;
+                    draggedObject.body.applyImpulse(new CANNON.Vec3(0, liftImpulse, 0), draggedObject.body.position);
+                }
+            });
+
+            window.addEventListener('pointermove', (event) => {
+                if (!event.target.closest('#reset-button') && !event.target.closest('.social-icon') && !event.target.closest('.top-nav-action') && !event.target.closest('#about-us-btn')) {
+                    const dx = event.clientX - lastMouseForTrail.x; const dy = event.clientY - lastMouseForTrail.y;
+                    const dist = Math.hypot(dx, dy); const steps = Math.max(1, Math.floor(dist / (PIXEL_SIZE * 2))); 
+                    for(let i = 0; i <= steps; i++) {
+                        if (Math.random() > 0.4) { 
+                            trailParticles.push({
+                                x: lastMouseForTrail.x + dx * (i / steps) + (Math.random() - 0.5) * 12, 
+                                y: lastMouseForTrail.y + dy * (i / steps) + (Math.random() - 0.5) * 12,
+                                vx: (Math.random() - 0.5) * 0.8 + (dx * 0.02), vy: (Math.random() - 0.5) * 0.5 - Math.random() * 1.5, 
+                                life: 1.0, decay: Math.random() * 0.015 + 0.008, color: pastelColors[Math.floor(Math.random() * pastelColors.length)]
+                            });
+                        }
+                    }
+                }
+                lastMouseForTrail = { x: event.clientX, y: event.clientY };
+                
+                mouse.x = (event.clientX / window.innerWidth) * 2 - 1; mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+
+                const beltMeshes = conveyorCards.map(c => c.mesh);
+                const beltIntersects = raycaster.intersectObjects(beltMeshes);
+                hoveredConveyorCard = beltIntersects.length > 0 ? beltIntersects[0].object : null;
+
+                document.body.style.cursor = beltIntersects.length > 0 ? 'pointer' : 'crosshair';
+
+                targetCameraOffsetX = mouse.x * 0.8; targetCameraOffsetY = mouse.y * 0.4;
+
+                if (!isDragging || !draggedObject) return;
+
+                const deltaX = event.clientX - previousMouse.x; const deltaY = event.clientY - previousMouse.y;
+                const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+                const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+                const sensitivity = 0.15;
+                const impX = (right.x * deltaX - up.x * deltaY) * sensitivity;
+                const impY = (right.y * deltaX - up.y * deltaY) * sensitivity + 0.2; 
+                const impZ = (right.z * deltaX - up.z * deltaY) * sensitivity;
+
+                draggedObject.body.applyImpulse(new CANNON.Vec3(impX, impY, impZ), draggedObject.body.position);
+                if (draggedObject.body.velocity.length() > 8) {
+                    draggedObject.body.velocity.scale(8 / draggedObject.body.velocity.length(), draggedObject.body.velocity);
+                }
+                previousMouse = { x: event.clientX, y: event.clientY };
+            });
+
+            window.addEventListener('pointerup', (event) => {
+                if (draggedObject) {
+                    const dist = Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y);
+                    if (dist < 5) {
+                        if (draggedObject.type === 'ball') {
+                            kickBall(draggedObject, event); catLogic.startChase(draggedObject);
+                        } else {
+                            draggedObject.body.applyImpulse(new CANNON.Vec3((Math.random() - 0.5) * 3, 6, (Math.random() - 0.5) * 3), draggedObject.body.position);
+                        }
+                    }
+                }
+                isDragging = false; draggedObject = null;
+            });
+
+            document.getElementById('reset-button').addEventListener('click', () => {
+                objectsToUpdate.forEach((obj, index) => {
+                    const initPos = initialBoxStates[index];
+                    obj.body.position.set(initPos.x, initPos.y, initPos.z); obj.body.quaternion.copy(initPos.quat);
+                    obj.body.velocity.set(0, 0, 0); obj.body.angularVelocity.set(0, 0, 0);
+                });
+            });
+
+            function handleResize() {
+                camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderTarget.setSize(Math.floor(window.innerWidth / PIXEL_SIZE), Math.floor(window.innerHeight / PIXEL_SIZE));
+                effectsCanvas.width = window.innerWidth; effectsCanvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', handleResize); handleResize(); 
+
+            function render2DEffects() {
+                ctxEff.clearRect(0, 0, effectsCanvas.width, effectsCanvas.height);
+                for (let i = trailParticles.length - 1; i >= 0; i--) {
+                    let p = trailParticles[i]; p.life -= p.decay; p.x += p.vx; p.y += p.vy;       
+                    if (p.life <= 0) { trailParticles.splice(i, 1); continue; }
+                    ctxEff.fillStyle = p.color; ctxEff.globalAlpha = p.life * 0.7; 
+                    ctxEff.fillRect(Math.floor(p.x / PIXEL_SIZE) * PIXEL_SIZE, Math.floor(p.y / PIXEL_SIZE) * PIXEL_SIZE, PIXEL_SIZE, PIXEL_SIZE);
+                }
+                if (false && Math.random() < 0.02 && audioSpectrums.length < 5) {
+                    audioSpectrums.push({
+                        x: Math.random() * effectsCanvas.width, y: Math.random() * effectsCanvas.height,
+                        cols: 3 + Math.floor(Math.random() * 4), life: 1.5 + Math.random(), maxHeight: 3 + Math.floor(Math.random() * 6) 
+                    });
+                }
+                ctxEff.fillStyle = '#ffffff';
+                for (let i = audioSpectrums.length - 1; i >= 0; i--) {
+                    let s = audioSpectrums[i]; s.life -= 0.02;
+                    if (s.life <= 0) { audioSpectrums.splice(i, 1); continue; }
+                    ctxEff.globalAlpha = Math.min(s.life, 1.0) * 0.15; 
+                    let gridX = Math.floor(s.x / PIXEL_SIZE) * PIXEL_SIZE, gridY = Math.floor(s.y / PIXEL_SIZE) * PIXEL_SIZE;
+                    for (let c = 0; c < s.cols; c++) {
+                        let currentHeight = 1 + Math.floor(Math.random() * s.maxHeight); 
+                        for(let r = 0; r < currentHeight; r++) ctxEff.fillRect(gridX + c * PIXEL_SIZE * 2, gridY - r * PIXEL_SIZE, PIXEL_SIZE, PIXEL_SIZE);
+                    }
+                }
+                ctxEff.globalAlpha = 1.0;
+            }
+
+            const clock = new THREE.Clock(); let lastEqUpdateTime = 0;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const deltaTime = clock.getDelta(); const time = clock.getElapsedTime();
+                world.step(1 / 60, deltaTime, 3);
+
+                for (const obj of objectsToUpdate) { obj.mesh.position.copy(obj.body.position); obj.mesh.quaternion.copy(obj.body.quaternion); }
+
+                catLogic.stateTimer += deltaTime; catLogic.animTimer += deltaTime; catLogic.playCooldown -= deltaTime;
+                const dirIdx = catLogic.facingLeft ? 1 : 0; const nowSeconds = performance.now() / 1000;
+
+                if (catLogic.state === 'walk' && catLogic.playCooldown <= 0) {
+                    let bestBall = null; let bestDist = 14;
+                    for (const ball of interactiveBalls) {
+                        const clampedBall = clampCatPosition(new THREE.Vector3(ball.mesh.position.x, CAT_ACTIVITY_BOUNDS.floorY, ball.mesh.position.z));
+                        const planarDist = Math.hypot(catSprite.position.x - clampedBall.x, catSprite.position.z - clampedBall.z);
+                        const speed = ball.body.velocity.length();
+                        const recentlyActivated = (nowSeconds - (ball.lastActivatedTime || -999)) < 7;
+                        if ((recentlyActivated || speed > 1.1) && planarDist < bestDist) { bestDist = planarDist; bestBall = ball; }
+                    }
+                    if (bestBall) catLogic.startChase(bestBall);
+                }
+
+                if (catLogic.state === 'walk') {
+                    catSprite.position.y = CAT_ACTIVITY_BOUNDS.floorY;
+                    const direction = new THREE.Vector3().subVectors(clampCatPosition(catLogic.targetPos.clone()), catSprite.position);
+                    const planarDist = Math.hypot(direction.x, direction.z);
+                    if (planarDist > 0.2) {
+                        direction.y = 0; direction.normalize(); catSprite.position.addScaledVector(direction, 2.1 * deltaTime);
+                    } else { catLogic.stateTimer += 1.2 * deltaTime; }
+                    clampCatPosition(catSprite.position);
+                    if (catLogic.animTimer > 0.22) {
+                        catLogic.animTimer = 0;
+                        catSprite.material.map = (catSprite.material.map === catTextures.walk1[dirIdx]) ? catTextures.walk2[dirIdx] : catTextures.walk1[dirIdx];
+                    }
+                    if (catLogic.stateTimer > 4.5 + Math.random() * 1.6) {
+                        if (Math.random() < 0.55) {
+                            catLogic.state = Math.random() < 0.5 ? 'lie' : 'stretch'; catLogic.stateTimer = 0; catLogic.animTimer = 0;
+                            catSprite.material.map = catTextures[catLogic.state][dirIdx];
+                        } else { catLogic.stateTimer = 0; catLogic.pickNewTarget(); }
+                    }
+                } else if (catLogic.state === 'chase') {
+                    catSprite.position.y = CAT_ACTIVITY_BOUNDS.floorY;
+                    if (!catLogic.activeBall) {
+                        catLogic.state = 'walk'; catLogic.stateTimer = 0; catLogic.pickNewTarget();
+                    } else {
+                        const ballPos = catLogic.activeBall.mesh.position;
+                        const chaseTarget = clampCatPosition(new THREE.Vector3(ballPos.x, CAT_ACTIVITY_BOUNDS.floorY, ballPos.z));
+                        const direction = new THREE.Vector3().subVectors(chaseTarget, catSprite.position);
+                        const dist = Math.hypot(direction.x, direction.z); catLogic.facingLeft = (ballPos.x < catSprite.position.x);
+                        if (dist > 1.05) {
+                            direction.y = 0; direction.normalize();
+                            const chaseSpeed = 3.1 + Math.min(catLogic.activeBall.body.velocity.length() * 0.18, 1.4);
+                            catSprite.position.addScaledVector(direction, chaseSpeed * deltaTime); clampCatPosition(catSprite.position);
+                        } else {
+                            catLogic.state = 'play'; catLogic.stateTimer = 0; catLogic.animTimer = 0; catLogic.hasKickedBall = false;
+                        }
+                        if (catLogic.animTimer > 0.16) {
+                            catLogic.animTimer = 0;
+                            catSprite.material.map = (catSprite.material.map === catTextures.chase1[dirIdx]) ? catTextures.chase2[dirIdx] : catTextures.chase1[dirIdx];
+                        }
+                        if (catLogic.stateTimer > 7.5 && dist > 4.5) {
+                            catLogic.activeBall = null; catLogic.playCooldown = 2.5; catLogic.state = 'walk'; catLogic.stateTimer = 0; catLogic.pickNewTarget();
+                        }
+                    }
+                } else if (catLogic.state === 'play') {
+                    catSprite.position.y = CAT_ACTIVITY_BOUNDS.floorY;
+                    if (catLogic.activeBall) catLogic.facingLeft = (catLogic.activeBall.mesh.position.x < catSprite.position.x);
+                    if (catLogic.animTimer > 0.22) {
+                        catLogic.animTimer = 0;
+                        catSprite.material.map = (catSprite.material.map === catTextures.play1[dirIdx]) ? catTextures.play2[dirIdx] : catTextures.play1[dirIdx];
+                    }
+                    if (catLogic.stateTimer > 0.55 && catLogic.activeBall && !catLogic.hasKickedBall) {
+                        const dx = catLogic.activeBall.body.position.x - catSprite.position.x;
+                        const dz = catLogic.activeBall.body.position.z - catSprite.position.z;
+                        const dir = new CANNON.Vec3(dx, 0, dz);
+                        if (dir.length() < 0.001) dir.set((Math.random() - 0.5), 0, (Math.random() - 0.5));
+                        dir.normalize(); dir.y = 0.42; dir.scale(3.2 + Math.random() * 2.4, dir);
+                        catLogic.activeBall.body.applyImpulse(dir, catLogic.activeBall.body.position);
+                        catLogic.activeBall.lastActivatedTime = nowSeconds; catLogic.hasKickedBall = true;
+                    }
+                    if (catLogic.stateTimer > 1.05) {
+                        catLogic.playCooldown = 3.6 + Math.random() * 2.5; catLogic.activeBall = null; catLogic.hasKickedBall = false;
+                        catLogic.state = 'walk'; catLogic.stateTimer = 0; catLogic.pickNewTarget();
+                    }
+                } else {
+                    catSprite.position.y = CAT_ACTIVITY_BOUNDS.floorY;
+                    if (catLogic.state === 'stretch') catSprite.material.map = catTextures.stretch[dirIdx];
+                    if (catLogic.state === 'lie') catSprite.material.map = catTextures.lie[dirIdx];
+                    if (catLogic.stateTimer > 2.2 + Math.random() * 1.6) { catLogic.state = 'walk'; catLogic.stateTimer = 0; catLogic.pickNewTarget(); }
+                }
+
+                let hoveredRowIndex = -1;
+                if (hoveredConveyorCard) {
+                    const foundItem = conveyorCards.find(c => c.mesh === hoveredConveyorCard);
+                    if (foundItem) hoveredRowIndex = foundItem.rowIndex;
+                }
+                conveyorCards.forEach((item) => {
+                    if (item.rowIndex !== hoveredRowIndex) {
+                        item.mesh.position.x += item.speed;
+                        if (item.speed > 0 && item.mesh.position.x > rowWidth / 2) item.mesh.position.x -= rowWidth;
+                        else if (item.speed < 0 && item.mesh.position.x < -rowWidth / 2) item.mesh.position.x += rowWidth;
+                    }
+                    const targetScale = (item.mesh === hoveredConveyorCard) ? 1.15 : 1.0;
+                    item.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, 1), 0.15);
+                });
+
+                if (time - lastEqUpdateTime > 0.1) {
+                    eqBars1.forEach((bar) => { bar.targetH = Math.floor(Math.random() * 5) * 1.2 + 0.5; });
+                    eqBars2.forEach((bar) => { bar.targetH = Math.floor(Math.random() * 5) * 1.2 + 0.5; });
+                    lastEqUpdateTime = time;
+                }
+                eqBars1.forEach((bar) => { bar.mesh.scale.y = bar.targetH; bar.mesh.position.y = bar.targetH / 2; });
+                eqBars2.forEach((bar) => { bar.mesh.scale.y = bar.targetH; bar.mesh.position.y = bar.targetH / 2; });
+
+                currentCameraOffsetX += (targetCameraOffsetX - currentCameraOffsetX) * 0.05;
+                currentCameraOffsetY += (targetCameraOffsetY - currentCameraOffsetY) * 0.05;
+
+                camera.position.x = -3 + Math.sin(time * 0.2) * 0.5 + currentCameraOffsetX;
+                camera.position.y = 10 + Math.cos(time * 0.3) * 0.5 + currentCameraOffsetY; 
+                camera.lookAt(4, 3, 0); 
+
+                renderer.setRenderTarget(renderTarget); renderer.render(scene, camera);
+                renderer.setRenderTarget(null); renderer.render(postScene, postCamera);
+                render2DEffects();
+            }
+
+            animate();
+        }
+
+        bootstrap();
+    </script>
+
+    <script>
+        (function () {
+            const P = 6;
+            const YOFF = 10; // rows down from canvas top
+
+            const COLORS = ['#ffb3ba', '#bae1ff', '#baffc9', '#e8ccff'];
+            const BASE = 145 * Math.PI / 180;
+            const SWING = 20 * Math.PI / 180;
+            const SPEED = 0.00038;
+
+            function initSpotlightCanvas(canvas) {
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+
+                function hexA(hex, a) {
+                const r = parseInt(hex.slice(1, 3), 16);
+                const g = parseInt(hex.slice(3, 5), 16);
+                const b = parseInt(hex.slice(5, 7), 16);
+                return `rgba(${r},${g},${b},${a})`;
+                }
+
+                function resize() {
+                const p = canvas.parentElement;
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = Math.max(1, Math.floor(rect.width || p.offsetWidth));
+                canvas.height = Math.max(1, Math.floor(rect.height || p.offsetHeight));
+                }
+
+                function getLens() {
+                const cols = Math.floor(canvas.width / P);
+                return { x: (cols - 18) * P, y: (YOFF + 3) * P };
+                }
+
+                function drawBeam(ox, oy, angle) {
+                const D = Math.hypot(canvas.width, canvas.height);
+                const HALF = 15 * Math.PI / 180;
+                const ex = ox + Math.cos(angle) * D;
+                const ey = oy + Math.sin(angle) * D;
+                const beamAlpha = 0.55;
+
+                // Pass 1: blurred atmospheric haze around the beam
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.filter = 'blur(16px)';
+                ctx.beginPath();
+                ctx.moveTo(ox, oy);
+                ctx.lineTo(ox + Math.cos(angle - HALF) * D * 0.75, oy + Math.sin(angle - HALF) * D * 0.75);
+                ctx.lineTo(ox + Math.cos(angle + HALF) * D * 0.75, oy + Math.sin(angle + HALF) * D * 0.75);
+                ctx.closePath();
+                const hazeGrad = ctx.createLinearGradient(ox, oy, ex, ey);
+                hazeGrad.addColorStop(0.00, hexA(COLORS[0], 0.50 * beamAlpha));
+                hazeGrad.addColorStop(0.35, hexA(COLORS[1], 0.30 * beamAlpha));
+                hazeGrad.addColorStop(0.70, hexA(COLORS[2], 0.14 * beamAlpha));
+                hazeGrad.addColorStop(1.00, 'rgba(0,0,0,0)');
+                ctx.fillStyle = hazeGrad;
+                ctx.fill();
+                ctx.restore();
+
+                // Pass 2: radial hotspot at lens origin
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const R = 72;
+                const hotspot = ctx.createRadialGradient(ox, oy, 0, ox, oy, R);
+                hotspot.addColorStop(0.00, `rgba(255,255,230,${0.95 * beamAlpha})`);
+                hotspot.addColorStop(0.18, hexA(COLORS[0], 0.65 * beamAlpha));
+                hotspot.addColorStop(0.50, hexA(COLORS[1], 0.20 * beamAlpha));
+                hotspot.addColorStop(1.00, 'rgba(0,0,0,0)');
+                ctx.fillStyle = hotspot;
+                ctx.beginPath();
+                ctx.arc(ox, oy, R, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+                }
+
+                function px(fromRight, row, color) {
+                const cols = Math.floor(canvas.width / P);
+                ctx.fillStyle = color;
+                ctx.fillRect((cols - fromRight) * P, row * P, P, P);
+                }
+
+                function drawFixture() {
+                // Wall strip (right edge)
+                for (let r = 0; r < 6; r++) {
+                    px(1, YOFF + r, '#555555');
+                    px(2, YOFF + r, '#777777');
+                }
+                // Horizontal arm
+                for (let c = 3; c <= 11; c++) px(c, YOFF + 2, '#999999');
+                // Pivot joint
+                px(12, YOFF + 2, '#eeeeee');
+                px(12, YOFF + 3, '#bbbbbb');
+                // Housing body
+                const house = [
+                    [13,1,'#aaaaaa'],[14,1,'#cccccc'],[15,1,'#bbbbbb'],[16,1,'#aaaaaa'],
+                    [13,2,'#888888'],[14,2,'#aaaaaa'],[15,2,'#cccccc'],[16,2,'#bbbbbb'],
+                    [13,3,'#666666'],[14,3,'#888888'],[15,3,'#aaaaaa'],[16,3,'#cccccc'],
+                    [13,4,'#444444'],[14,4,'#666666'],[15,4,'#888888'],[16,4,'#aaaaaa'],
+                ];
+                for (const [c, r, col] of house) px(c, YOFF + r, col);
+                // Snout
+                px(17, YOFF + 2, '#888888');
+                px(17, YOFF + 3, '#666666');
+                // Lens (beam origin = bright white pixel)
+                px(18, YOFF + 3, '#ffffff');
+                px(19, YOFF + 3, hexA(COLORS[0], 0.85));
+                px(18, YOFF + 4, hexA(COLORS[1], 0.45));
+                }
+
+                function frame(ts) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const angle = BASE + Math.sin(ts * SPEED) * SWING;
+                const { x, y } = getLens();
+                drawBeam(x, y, angle);
+                drawFixture();
+                requestAnimationFrame(frame);
+                }
+
+                resize();
+                window.addEventListener('resize', resize);
+                requestAnimationFrame(frame);
+            }
+
+            initSpotlightCanvas(document.getElementById('heroSpotlightCanvas'));
+        })();
+    </script>
+
+</body>
+</html>
